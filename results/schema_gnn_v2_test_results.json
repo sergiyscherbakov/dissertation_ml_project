@@ -1,0 +1,47 @@
+{
+  "model": "Schema GNN v2 — HGTConv + skill_category + proficiency edges",
+  "timestamp": "2026-02-12",
+  "training": {
+    "epochs_trained": 63,
+    "early_stopping": true,
+    "early_stopping_epoch": 63,
+    "device": "cpu"
+  },
+  "graph_stats": {
+    "node_types": {
+      "person": {"count": 1984, "features": 16},
+      "skill": {"count": 8, "features": "learnable embedding"},
+      "skill_category": {"count": 5, "features": "NEW from skill_category table"},
+      "vacancy": {"count": 1499, "features": 8},
+      "org": {"count": 9, "features": 4}
+    },
+    "edge_types": {
+      "person_has_skill": {"count": 9461, "note": "with proficiency"},
+      "vacancy_requires_skill": {"count": 3597},
+      "skill_in_category": {"count": 8, "note": "NEW"},
+      "skill_cat_parent_of": {"count": 2, "note": "NEW hierarchical"},
+      "vacancy_posted_by_org": {"count": 1499},
+      "person_worked_at_org": {"count": 7259}
+    },
+    "total_parameters": 10661656
+  },
+  "test_results": {
+    "accuracy": 0.8313,
+    "f1": 0.8428,
+    "precision": 0.8248,
+    "recall": 0.8615,
+    "auc_roc": 0.9164
+  },
+  "schema_coverage": {
+    "tables_covered": 20,
+    "total_tables": 52,
+    "new_tables_vs_v1": [
+      "skill_category",
+      "proficiency_level",
+      "education_specialty",
+      "nft_certificate",
+      "accreditation",
+      "token_transaction"
+    ]
+  }
+}

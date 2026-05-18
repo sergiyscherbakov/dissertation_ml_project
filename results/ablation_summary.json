@@ -1,0 +1,251 @@
+{
+  "study": "Ablation: вплив типів вузлів language / country / product",
+  "run_date": "2026-02-13",
+  "base_model": "SchemaGNN_v3 (HGTConv, hidden=384, heads=6, layers=3)",
+  "hyperparams": {
+    "hidden": 384,
+    "heads": 6,
+    "layers": 3,
+    "dropout": 0.45,
+    "weight_decay": 0.002,
+    "edge_drop": 0.1,
+    "batch_size": 512,
+    "lr": 0.0001,
+    "patience": 25
+  },
+  "configs": [
+    {
+      "accuracy": 0.8186666666666667,
+      "f1": 0.8297872340425532,
+      "precision": 0.8175092478421702,
+      "recall": 0.8424396442185514,
+      "auc_roc": 0.8981307395242824,
+      "loss": 0.4367839171886444,
+      "model": "SchemaGNN_ablation",
+      "config_name": "full_v3",
+      "description": "Усі 10 типів вузлів (baseline v3)",
+      "disabled_nodes": [],
+      "active_node_types": [
+        "person",
+        "skill",
+        "skill_category",
+        "vacancy",
+        "org",
+        "language",
+        "country",
+        "specialty",
+        "job_position",
+        "product"
+      ],
+      "node_count": 10,
+      "n_params": 23339213,
+      "best_epoch": 34,
+      "best_val_auc": 0.90077,
+      "overfitting_gap": 0.0402,
+      "run_date": "2026-02-13"
+    },
+    {
+      "accuracy": 0.8226666666666667,
+      "f1": 0.8283870967741935,
+      "precision": 0.8414154652686763,
+      "recall": 0.8157560355781448,
+      "auc_roc": 0.9046425879161908,
+      "loss": 0.41480856490135193,
+      "model": "SchemaGNN_ablation",
+      "config_name": "no_language",
+      "description": "Без language (10 вузлів)",
+      "disabled_nodes": [
+        "language"
+      ],
+      "active_node_types": [
+        "person",
+        "skill",
+        "skill_category",
+        "vacancy",
+        "org",
+        "country",
+        "specialty",
+        "job_position",
+        "product"
+      ],
+      "node_count": 9,
+      "n_params": 21262886,
+      "best_epoch": 38,
+      "best_val_auc": 0.894816,
+      "overfitting_gap": 0.0509,
+      "run_date": "2026-02-13"
+    },
+    {
+      "accuracy": 0.83,
+      "f1": 0.8417132216014898,
+      "precision": 0.8228155339805825,
+      "recall": 0.8614993646759848,
+      "auc_roc": 0.9054748356444395,
+      "loss": 0.4368373538653056,
+      "model": "SchemaGNN_ablation",
+      "config_name": "no_country",
+      "description": "Без country (10 вузлів)",
+      "disabled_nodes": [
+        "country"
+      ],
+      "active_node_types": [
+        "person",
+        "skill",
+        "skill_category",
+        "vacancy",
+        "org",
+        "language",
+        "specialty",
+        "job_position",
+        "product"
+      ],
+      "node_count": 9,
+      "n_params": 20967170,
+      "best_epoch": 31,
+      "best_val_auc": 0.898804,
+      "overfitting_gap": 0.0366,
+      "run_date": "2026-02-13"
+    },
+    {
+      "accuracy": 0.8286666666666667,
+      "f1": 0.8414558914250463,
+      "precision": 0.8177458033573142,
+      "recall": 0.866581956797967,
+      "auc_roc": 0.9027116662597504,
+      "loss": 0.5022941565513611,
+      "model": "SchemaGNN_ablation",
+      "config_name": "no_product",
+      "description": "Без product (3 вузли)",
+      "disabled_nodes": [
+        "product"
+      ],
+      "active_node_types": [
+        "person",
+        "skill",
+        "skill_category",
+        "vacancy",
+        "org",
+        "language",
+        "country",
+        "specialty",
+        "job_position"
+      ],
+      "node_count": 9,
+      "n_params": 20969858,
+      "best_epoch": 62,
+      "best_val_auc": 0.899065,
+      "overfitting_gap": 0.0688,
+      "run_date": "2026-02-13"
+    },
+    {
+      "accuracy": 0.8273333333333334,
+      "f1": 0.8376175548589342,
+      "precision": 0.8267326732673267,
+      "recall": 0.8487928843710292,
+      "auc_roc": 0.9009161853470937,
+      "loss": 0.4181849873860677,
+      "model": "SchemaGNN_ablation",
+      "config_name": "no_lang_country",
+      "description": "Без language + country",
+      "disabled_nodes": [
+        "country",
+        "language"
+      ],
+      "active_node_types": [
+        "person",
+        "skill",
+        "skill_category",
+        "vacancy",
+        "org",
+        "specialty",
+        "job_position",
+        "product"
+      ],
+      "node_count": 8,
+      "n_params": 18890843,
+      "best_epoch": 31,
+      "best_val_auc": 0.892857,
+      "overfitting_gap": 0.047,
+      "run_date": "2026-02-13"
+    },
+    {
+      "accuracy": 0.8193333333333334,
+      "f1": 0.8229915088177662,
+      "precision": 0.8467741935483871,
+      "recall": 0.8005082592121983,
+      "auc_roc": 0.8998683016978208,
+      "loss": 0.3986410331726074,
+      "model": "SchemaGNN_ablation",
+      "config_name": "no_lang_country_product",
+      "description": "Без language + country + product (тільки 7 вузлів)",
+      "disabled_nodes": [
+        "country",
+        "language",
+        "product"
+      ],
+      "active_node_types": [
+        "person",
+        "skill",
+        "skill_category",
+        "vacancy",
+        "org",
+        "specialty",
+        "job_position"
+      ],
+      "node_count": 7,
+      "n_params": 16521488,
+      "best_epoch": 30,
+      "best_val_auc": 0.896006,
+      "overfitting_gap": 0.0396,
+      "run_date": "2026-02-13"
+    }
+  ],
+  "analysis": {
+    "no_language": {
+      "disabled": [
+        "language"
+      ],
+      "delta_auc": 0.0065,
+      "delta_f1": -0.0014,
+      "verdict": "корисний"
+    },
+    "no_country": {
+      "disabled": [
+        "country"
+      ],
+      "delta_auc": 0.0073,
+      "delta_f1": 0.0119,
+      "verdict": "корисний"
+    },
+    "no_product": {
+      "disabled": [
+        "product"
+      ],
+      "delta_auc": 0.0046,
+      "delta_f1": 0.0117,
+      "verdict": "нейтральний"
+    },
+    "no_lang_country": {
+      "disabled": [
+        "country",
+        "language"
+      ],
+      "delta_auc": 0.0028,
+      "delta_f1": 0.0078,
+      "verdict": "нейтральний"
+    },
+    "no_lang_country_product": {
+      "disabled": [
+        "country",
+        "language",
+        "product"
+      ],
+      "delta_auc": 0.0017,
+      "delta_f1": -0.0068,
+      "verdict": "нейтральний"
+    }
+  },
+  "best_config": "no_country",
+  "best_auc": 0.9054748356444395,
+  "recommendation": "Видалити language та country вузли (шкодять найбільше). Наступний крок: Schema GNN v4 без цих вузлів."
+}

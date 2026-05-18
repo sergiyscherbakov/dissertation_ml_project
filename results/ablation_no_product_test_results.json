@@ -1,0 +1,31 @@
+{
+  "accuracy": 0.8286666666666667,
+  "f1": 0.8414558914250463,
+  "precision": 0.8177458033573142,
+  "recall": 0.866581956797967,
+  "auc_roc": 0.9027116662597504,
+  "loss": 0.5022941565513611,
+  "model": "SchemaGNN_ablation",
+  "config_name": "no_product",
+  "description": "Без product (3 вузли)",
+  "disabled_nodes": [
+    "product"
+  ],
+  "active_node_types": [
+    "person",
+    "skill",
+    "skill_category",
+    "vacancy",
+    "org",
+    "language",
+    "country",
+    "specialty",
+    "job_position"
+  ],
+  "node_count": 9,
+  "n_params": 20969858,
+  "best_epoch": 62,
+  "best_val_auc": 0.899065,
+  "overfitting_gap": 0.0688,
+  "run_date": "2026-02-13"
+}

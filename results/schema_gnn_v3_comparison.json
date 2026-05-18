@@ -1,0 +1,49 @@
+{
+  "comparison_table": {
+    "description": "Порівняння моделей на тестовій вибірці (skillsdb_20)",
+    "models": {
+      "isolated": {
+        "accuracy": 0.7487,
+        "f1": 0.7234,
+        "auc_roc": 0.8193,
+        "schema_coverage": "0/52 (baseline, no graph)"
+      },
+      "transductive": {
+        "accuracy": 0.8427,
+        "f1": 0.8483,
+        "auc_roc": 0.9202,
+        "schema_coverage": "0/52 (baseline, no schema)"
+      },
+      "schema_v1": {
+        "accuracy": 0.856,
+        "f1": 0.8588,
+        "auc_roc": 0.9383,
+        "schema_coverage": "14/52 tables"
+      },
+      "schema_v2": {
+        "accuracy": 0.8313,
+        "f1": 0.8428,
+        "precision": 0.8248,
+        "recall": 0.8615,
+        "auc_roc": 0.9164,
+        "schema_coverage": "20/52 tables",
+        "note": "HGTConv + skill_category(5) + proficiency, early_stop=63"
+      },
+      "schema_v3": {
+        "accuracy": 0.8173,
+        "f1": 0.8294,
+        "precision": 0.8132,
+        "recall": 0.8463,
+        "auc_roc": 0.8999,
+        "schema_coverage": "52/52 tables (100%)",
+        "note": "HGTConv×3 + 10 вузлів + 37 навичок + 15 категорій, hidden=384"
+      }
+    },
+    "observations": {
+      "v3_vs_v1_accuracy": -0.0387,
+      "v3_vs_v1_f1": -0.0294,
+      "v3_vs_v1_auc_roc": -0.0384,
+      "v3_schema_coverage": "52/52 — повне покриття всіх таблиць БД"
+    }
+  }
+}

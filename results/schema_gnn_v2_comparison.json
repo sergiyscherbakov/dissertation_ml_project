@@ -1,0 +1,41 @@
+{
+  "comparison_table": {
+    "description": "Порівняння моделей на тестовій вибірці (skillsdb_20)",
+    "models": {
+      "isolated": {
+        "accuracy": 0.7487,
+        "f1": 0.7234,
+        "auc_roc": 0.8193,
+        "schema_coverage": "baseline"
+      },
+      "transductive": {
+        "accuracy": 0.8427,
+        "f1": 0.8483,
+        "auc_roc": 0.9202,
+        "schema_coverage": "baseline"
+      },
+      "schema_v1": {
+        "accuracy": 0.8560,
+        "f1": 0.8588,
+        "auc_roc": 0.9383,
+        "schema_coverage": "14/52 tables"
+      },
+      "schema_v2": {
+        "accuracy": 0.8313,
+        "f1": 0.8428,
+        "precision": 0.8248,
+        "recall": 0.8615,
+        "auc_roc": 0.9164,
+        "schema_coverage": "20/52 tables",
+        "note": "HGTConv + skill_category + proficiency edges, early_stop=63"
+      }
+    },
+    "observations": {
+      "v2_vs_v1_accuracy": -0.0247,
+      "v2_vs_v1_f1": -0.0160,
+      "v2_vs_v1_auc_roc": -0.0219,
+      "v2_schema_coverage_gain": "+6 tables (14->20)",
+      "analysis": "Schema v2 покрила більше таблиць БД (+6), але метрики дещо знизились порівняно з v1. Можливі причини: розширена гетерогенність графу потребує більшого датасету або додаткового тюнінгу гіперпараметрів HGTConv."
+    }
+  }
+}

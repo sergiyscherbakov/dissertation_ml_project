@@ -1,0 +1,25 @@
+{
+  "accuracy": 0.8346666666666667,
+  "f1": 0.8422391857506362,
+  "precision": 0.8433121019108281,
+  "recall": 0.841168996188056,
+  "auc_roc": 0.9156257629680057,
+  "loss": 0.39532671666145325,
+  "model": "SchemaGNN_v7",
+  "n_params": 22882637,
+  "hyperparams": {
+    "hidden": 384,
+    "heads": 6,
+    "layers": 3,
+    "dropout": 0.45,
+    "weight_decay": 0.005,
+    "edge_drop": 0.1,
+    "batch_size": 1024,
+    "lr": 0.0001,
+    "optimizer": "AdamW",
+    "scheduler": "OneCycleLR",
+    "patience": 40,
+    "feat_mask_p": 0.2,
+    "label_smoothing": 0.05
+  }
+}

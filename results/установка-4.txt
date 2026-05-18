@@ -1,0 +1,296 @@
+Microsoft Windows [Version 10.0.26100.32230]
+(c) Microsoft Corporation. All rights reserved.
+
+C:\Users\Administrator\Documents>cd C:\Users\Administrator\Documents
+
+C:\Users\Administrator\Documents>rmdir /s /q dissertation_ml_project
+
+C:\Users\Administrator\Documents>dir dissertation_ml_project
+ Volume in drive C is Windows
+ Volume Serial Number is 1C9E-0F09
+
+ Directory of C:\Users\Administrator\Documents
+
+File Not Found
+
+C:\Users\Administrator\Documents>git clone https://github.com/sergiyscherbakov/dissertation_ml_project.git
+Cloning into 'dissertation_ml_project'...
+remote: Enumerating objects: 63, done.
+remote: Counting objects: 100% (63/63), done.
+remote: Compressing objects: 100% (52/52), done.
+remote: Total 63 (delta 11), reused 54 (delta 6), pack-reused 0 (from 0)
+Receiving objects: 100% (63/63), 14.57 MiB | 38.06 MiB/s, done.
+Resolving deltas: 100% (11/11), done.
+
+C:\Users\Administrator\Documents>python scripts/train_gat.py
+python: can't open file 'C:\\Users\\Administrator\\Documents\\scripts\\train_gat.py': [Errno 2] No such file or directory
+
+C:\Users\Administrator\Documents>cd C:\Users\Administrator\Documents\dissertation_ml_project
+
+C:\Users\Administrator\Documents\dissertation_ml_project>python scripts/train_gat.py
+Using CPU
+
+============================================================
+TRAINING GAT MODEL
+============================================================
+
+✅ Directory structure created
+Loading graph data...
+
+============================================================
+CREATING DATALOADERS
+============================================================
+
+Loading data from data\processed\tabular\train.csv...
+  Loaded 7000 rows
+  Mapped 1931 candidates
+  Mapped 1488 vacancies
+Loading data from data\processed\tabular\validation.csv...
+  Loaded 1500 rows
+  Mapped 1065 candidates
+  Mapped 951 vacancies
+Loading data from data\processed\tabular\test.csv...
+  Loaded 1500 rows
+  Mapped 1050 candidates
+  Mapped 952 vacancies
+✅ Dataloaders created
+   Train batches: 219
+   Val batches: 47
+   Test batches: 47
+✅ Data loaded: 219 train batches, 47 val batches
+✅ GAT Model created
+   Total parameters: 1,471,432
+
+Starting training for 50 epochs...
+
+Epoch 1/50
+----------------------------------------
+  Train Loss: 0.7016 | Acc: 0.4994 | F1: 0.5738
+  Val   Loss: 0.6940 | Acc: 0.5047 | F1: 0.6020
+  💾 Saved best model (F1: 0.6020)
+
+Epoch 2/50
+----------------------------------------
+  Train Loss: 0.6986 | Acc: 0.5099 | F1: 0.6003
+  Val   Loss: 0.6959 | Acc: 0.4947 | F1: 0.5097
+  EarlyStopping counter: 1/5
+
+Epoch 3/50
+----------------------------------------
+  Train Loss: 0.6968 | Acc: 0.5134 | F1: 0.6039
+  Val   Loss: 0.6943 | Acc: 0.5040 | F1: 0.6189
+  💾 Saved best model (F1: 0.6189)
+
+Epoch 4/50
+----------------------------------------
+  Train Loss: 0.6943 | Acc: 0.5183 | F1: 0.6380
+  Val   Loss: 0.6936 | Acc: 0.5267 | F1: 0.6790
+  💾 Saved best model (F1: 0.6790)
+
+Epoch 5/50
+----------------------------------------
+  Train Loss: 0.6947 | Acc: 0.5194 | F1: 0.6500
+  Val   Loss: 0.6919 | Acc: 0.5233 | F1: 0.6587
+  EarlyStopping counter: 1/5
+
+Epoch 6/50
+----------------------------------------
+  Train Loss: 0.6931 | Acc: 0.5194 | F1: 0.6651
+  Val   Loss: 0.6931 | Acc: 0.5133 | F1: 0.6706
+  EarlyStopping counter: 2/5
+
+Epoch 7/50
+----------------------------------------
+  Train Loss: 0.6927 | Acc: 0.5226 | F1: 0.6764
+  Val   Loss: 0.6939 | Acc: 0.5160 | F1: 0.6553
+  EarlyStopping counter: 3/5
+
+Epoch 8/50
+----------------------------------------
+  Train Loss: 0.6936 | Acc: 0.5181 | F1: 0.6694
+  Val   Loss: 0.6933 | Acc: 0.5200 | F1: 0.6794
+  💾 Saved best model (F1: 0.6794)
+
+Epoch 9/50
+----------------------------------------
+  Train Loss: 0.6923 | Acc: 0.5217 | F1: 0.6720
+  Val   Loss: 0.6927 | Acc: 0.5193 | F1: 0.6694
+  EarlyStopping counter: 1/5
+
+Epoch 10/50
+----------------------------------------
+  Train Loss: 0.6927 | Acc: 0.5226 | F1: 0.6732
+  Val   Loss: 0.6911 | Acc: 0.5267 | F1: 0.6743
+  EarlyStopping counter: 2/5
+
+Epoch 11/50
+----------------------------------------
+  Train Loss: 0.6928 | Acc: 0.5213 | F1: 0.6815
+  Val   Loss: 0.6920 | Acc: 0.5240 | F1: 0.6874
+  💾 Saved best model (F1: 0.6874)
+
+Epoch 12/50
+----------------------------------------
+  Train Loss: 0.6924 | Acc: 0.5216 | F1: 0.6803
+  Val   Loss: 0.6921 | Acc: 0.5240 | F1: 0.6874
+
+Epoch 13/50
+----------------------------------------
+  Train Loss: 0.6923 | Acc: 0.5253 | F1: 0.6793
+  Val   Loss: 0.6932 | Acc: 0.5180 | F1: 0.6697
+  EarlyStopping counter: 1/5
+
+Epoch 14/50
+----------------------------------------
+  Train Loss: 0.6928 | Acc: 0.5200 | F1: 0.6742
+  Val   Loss: 0.6930 | Acc: 0.5220 | F1: 0.6778
+  EarlyStopping counter: 2/5
+
+Epoch 15/50
+----------------------------------------
+  Train Loss: 0.6928 | Acc: 0.5211 | F1: 0.6725
+  Val   Loss: 0.6937 | Acc: 0.5260 | F1: 0.6886
+  💾 Saved best model (F1: 0.6886)
+
+Epoch 16/50
+----------------------------------------
+  Train Loss: 0.6923 | Acc: 0.5249 | F1: 0.6802
+  Val   Loss: 0.6923 | Acc: 0.5227 | F1: 0.6862
+  EarlyStopping counter: 1/5
+
+Epoch 17/50
+----------------------------------------
+  Train Loss: 0.6928 | Acc: 0.5239 | F1: 0.6800
+  Val   Loss: 0.6918 | Acc: 0.5253 | F1: 0.6855
+  EarlyStopping counter: 2/5
+
+Epoch 18/50
+----------------------------------------
+  Train Loss: 0.6922 | Acc: 0.5213 | F1: 0.6765
+  Val   Loss: 0.6924 | Acc: 0.5227 | F1: 0.6843
+  EarlyStopping counter: 3/5
+
+Epoch 19/50
+----------------------------------------
+  Train Loss: 0.6924 | Acc: 0.5231 | F1: 0.6830
+  Val   Loss: 0.6919 | Acc: 0.5247 | F1: 0.6880
+
+Epoch 20/50
+----------------------------------------
+  Train Loss: 0.6925 | Acc: 0.5224 | F1: 0.6768
+  Val   Loss: 0.6919 | Acc: 0.5240 | F1: 0.6860
+  EarlyStopping counter: 1/5
+
+Epoch 21/50
+----------------------------------------
+  Train Loss: 0.6919 | Acc: 0.5226 | F1: 0.6768
+  Val   Loss: 0.6927 | Acc: 0.5267 | F1: 0.6880
+
+Epoch 22/50
+----------------------------------------
+  Train Loss: 0.6921 | Acc: 0.5241 | F1: 0.6836
+  Val   Loss: 0.6922 | Acc: 0.5260 | F1: 0.6883
+
+Epoch 23/50
+----------------------------------------
+  Train Loss: 0.6922 | Acc: 0.5251 | F1: 0.6850
+  Val   Loss: 0.6919 | Acc: 0.5260 | F1: 0.6888
+  💾 Saved best model (F1: 0.6888)
+
+Epoch 24/50
+----------------------------------------
+  Train Loss: 0.6922 | Acc: 0.5264 | F1: 0.6830
+  Val   Loss: 0.6922 | Acc: 0.5240 | F1: 0.6860
+  EarlyStopping counter: 1/5
+
+Epoch 25/50
+----------------------------------------
+  Train Loss: 0.6925 | Acc: 0.5197 | F1: 0.6789
+  Val   Loss: 0.6920 | Acc: 0.5273 | F1: 0.6886
+
+Epoch 26/50
+----------------------------------------
+  Train Loss: 0.6920 | Acc: 0.5219 | F1: 0.6825
+  Val   Loss: 0.6920 | Acc: 0.5253 | F1: 0.6885
+
+Epoch 27/50
+----------------------------------------
+  Train Loss: 0.6919 | Acc: 0.5236 | F1: 0.6779
+  Val   Loss: 0.6922 | Acc: 0.5247 | F1: 0.6827
+  EarlyStopping counter: 1/5
+
+Epoch 28/50
+----------------------------------------
+  Train Loss: 0.6925 | Acc: 0.5223 | F1: 0.6785
+  Val   Loss: 0.6932 | Acc: 0.5113 | F1: 0.6703
+  EarlyStopping counter: 2/5
+
+Epoch 29/50
+----------------------------------------
+  Train Loss: 0.6923 | Acc: 0.5221 | F1: 0.6765
+  Val   Loss: 0.6924 | Acc: 0.5260 | F1: 0.6880
+
+Epoch 30/50
+----------------------------------------
+  Train Loss: 0.6923 | Acc: 0.5216 | F1: 0.6814
+  Val   Loss: 0.6925 | Acc: 0.5247 | F1: 0.6880
+
+Epoch 31/50
+----------------------------------------
+  Train Loss: 0.6921 | Acc: 0.5256 | F1: 0.6851
+  Val   Loss: 0.6914 | Acc: 0.5233 | F1: 0.6857
+  EarlyStopping counter: 1/5
+
+Epoch 32/50
+----------------------------------------
+  Train Loss: 0.6922 | Acc: 0.5199 | F1: 0.6756
+  Val   Loss: 0.6919 | Acc: 0.5260 | F1: 0.6799
+  EarlyStopping counter: 2/5
+
+Epoch 33/50
+----------------------------------------
+  Train Loss: 0.6923 | Acc: 0.5220 | F1: 0.6716
+  Val   Loss: 0.6930 | Acc: 0.5240 | F1: 0.6852
+  EarlyStopping counter: 3/5
+
+Epoch 34/50
+----------------------------------------
+  Train Loss: 0.6925 | Acc: 0.5201 | F1: 0.6751
+  Val   Loss: 0.6916 | Acc: 0.5233 | F1: 0.6852
+  EarlyStopping counter: 4/5
+
+Epoch 35/50
+----------------------------------------
+  Train Loss: 0.6922 | Acc: 0.5241 | F1: 0.6801
+  Val   Loss: 0.6922 | Acc: 0.5233 | F1: 0.6829
+  EarlyStopping counter: 5/5
+  🛑 Early stopping triggered!
+
+🛑 Early stopping at epoch 35
+   Best F1: 0.6888 at epoch 23
+
+✅ Training complete!
+   Best validation F1: 0.6888 at epoch 23
+✅ Training history saved to results\training_history.json
+✅ Learning curves saved to results/learning_curves.png
+
+
+============================================================
+FINAL TEST EVALUATION
+============================================================
+
+Test Results:
+
+================================================================================
+                                Model Comparison
+================================================================================
+Model                  Accuracy  Precision     Recall         F1    AUC-ROC
+--------------------------------------------------------------------------------
+GAT                  0.5247     0.5247     0.9987     0.6880     0.5147
+================================================================================
+
+
+✅ Test results saved to results\test_results.json
+
+✅ Training complete!
+✅ Model saved to models\gat\gat_final.pth

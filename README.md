@@ -1,0 +1,234 @@
+# Dissertation ML Project
+
+**Modeling Transparent Interaction Between Education and Business in the Digital Economy Based on Blockchain**
+
+
+
+---
+
+## Фінальна модель: Schema GNN v9 — Compact Hybrid
+
+> AUC-ROC **0.9262** | F1 **0.8604** | Accuracy **0.8547** | Params **2.87M** | Overfitting gap **0.017**
+
+**Архітектура:**
+```
+HGTConv (Heterogeneous Graph Transformer)
+  8 типів вузлів × hidden=128, heads=4, layers=3
+  DropEdge=0.10, Feature Masking p=0.25, Dropout=0.50, Label Smoothing ε=0.05
+
+Classifier: [GNN_person(128) ‖ GNN_vacancy(128) ‖ raw_person(32) ‖ raw_vacancy(8)]
+            → Linear(768→256) → GELU → BN → Dropout(0.50)
+            → Linear(256→64)  → GELU → BN → Dropout(0.50)
+            → Linear(64→1)    → Sigmoid
+```
+
+**Запуск фінальної моделі:**
+```bash
+pip install -r requirements.txt
+OMP_NUM_THREADS=16 MKL_NUM_THREADS=16 python scripts/train_gat_hetero_v9.py
+# Checkpoint: models/gat/gat_schema_v9_best.pth
+```
+
+---
+
+## Задача
+
+Українські випускники потрапляють у "замкнене коло":
+- **Компанії вимагають**: 2–3 роки комерційного досвіду
+- **Випускники мають**: університетські проекти та стажування
+- **Результат**: неможливо отримати роботу без досвіду, неможливо отримати досвід без роботи
+
+**Рішення:** Гетерогенна GNN що моделює граф із 52 таблиць реальної навчально-бізнес БД (`skillsdb_20`) і передбачає відповідність кандидата вакансії.
+
+---
+
+## Результати — порівняння всіх версій
+
+| Версія | Архітектура | AUC-ROC | F1 | Accuracy | Параметри |
+|--------|------------|---------|-----|----------|-----------|
+| v0 Baseline GAT | Гомогенний GATConv | 0.5147 | 0.688 | 0.525 | 1.47M |
+| v1 Improved GAT | HeteroConv(GATConv) | 0.8193 | 0.723 | 0.749 | — |
+| v2 Schema HGT | HGTConv, 5 типів вузлів | 0.9181 | 0.842 | 0.835 | 10.7M |
+| v3 Full Schema | HGTConv, 10 типів, 52/52 таблиць | 0.9093 | 0.836 | 0.831 | 23.3M |
+| v4 no country/lang | HGTConv, 8 типів вузлів | 0.8951 | 0.819 | 0.816 | 18.5M |
+| v5 Anti-overfit | + Feature Masking + Label Smoothing | 0.8999 | 0.826 | 0.821 | 11.2M |
+| v6 Scale Up | hidden=384, техніки v5 | 0.9126 | 0.842 | 0.838 | 22.6M |
+| v7 Hybrid Clf | + raw features у classifier | 0.9156 | 0.842 | 0.835 | 22.9M |
+| v8 Tight Reg | dropout=0.50, feat_mask=0.25 | 0.9217 | 0.855 | 0.849 | 22.9M |
+| **v9 Compact** | **hidden=128, heads=4 ← ФІНАЛЬНА** | **0.9262** | **0.860** | **0.855** | **2.87M** |
+
+---
+
+## Структура графу (v9)
+
+**Вузли — 8 типів:**
+
+| Тип | К-сть | Ознаки |
+|-----|-------|--------|
+| person | ~6 984 | 32 (вік, GPA, токени, country_id, language_id, ...) |
+| skill | 37 | learnable embedding |
+| skill_category | 15 | one-hot + is_root |
+| vacancy | ~6 488 | 8 (позиція, зарплата, тип компанії, ...) |
+| org | ~150 | 6 (тип, розмір, is_edu, is_biz, ...) |
+| specialty | 7 | one-hot + edu_level + credits |
+| job_position | 6 | one-hot + salary proxy |
+| product | 3 | one-hot + budget + team_size |
+
+> `country` і `language` видалені як окремі вузли (ablation study показав шум від хабів) і додані як ознаки до `person`/`vacancy`.
+
+**Ребра — 31 тип** (16 семантичних + 15 реверсів):
+
+```
+person → has_skill → skill
+vacancy → requires_skill → skill
+skill → in_category → skill_category
+vacancy → posted_by → org
+person → worked_at → org
+person → studied → specialty
+org → accredits → specialty
+specialty → covers → skill_category
+vacancy → has_position → job_position
+person → targets → job_position
+person → contributes → product
+org → produces → product
++ реверси всіх вище
+```
+
+---
+
+## Ablation Study
+
+Мета: визначити які типи вузлів корисні, а які шкодять.
+
+| Конфігурація | AUC-ROC | F1 | Overfitting gap |
+|-------------|---------|-----|-----------------|
+| full_v3 (baseline) | 0.8981 | 0.8298 | 0.0402 |
+| no_language | 0.9046 | 0.8284 | 0.0509 |
+| **no_country** | **0.9055** | **0.8417** | **0.0366** |
+| no_product | 0.9027 | 0.8415 | 0.0688 |
+| no_lang_country | 0.9009 | 0.8376 | 0.0470 |
+| no_lang_country_product | 0.8999 | 0.8230 | 0.0396 |
+
+**Висновок:** `country` і `language` є "шумними хабами" — кожен з них з'єднаний із тисячами вузлів `person`, що розмиває embeddings. Видалення як вузлів (з переносом у side features) дало +0.0074 AUC.
+
+---
+
+## Структура репозиторію
+
+```
+dissertation_ml_project/
+│
+├── scripts/
+│   ├── train_gat_hetero_v9.py      ← ФІНАЛЬНА МОДЕЛЬ
+│   ├── train_gat_hetero_v8.py      — попередня версія
+│   ├── train_gat_hetero_v7.py
+│   ├── train_gat_hetero_v6.py
+│   ├── train_gat_hetero_v5.py
+│   ├── train_gat_hetero_v4.py
+│   ├── train_gat_hetero_v3.py      — Full Schema 52/52
+│   ├── train_gat_hetero_v2.py
+│   ├── train_gat_improved.py       — v1
+│   ├── train_gat.py                — v0 Baseline
+│   └── ablation_node_types.py      — Ablation study
+│
+├── models/gat/
+│   ├── gat_schema_v9_best.pth      ← ФІНАЛЬНИЙ CHECKPOINT
+│   ├── gat_schema_v8_best.pth
+│   ├── gat_schema_v3_best.pth      — Full Schema (порівняння)
+│   ├── gat_best.pth                — Baseline
+│   └── ablation_*_best.pth         — Ablation checkpoints
+│
+├── results/
+│   ├── schema_gnn_v9_test_results.json  ← фінальні метрики
+│   ├── schema_gnn_v9_epochs.json        ← крива навчання
+│   ├── ablation_summary.json            ← ablation зведення
+│   ├── schema_gnn_v3_comparison.json    — порівняння v0–v3
+│   └── learning_curves.png
+│
+├── data/processed/                 — CSV train/val/test
+├── configs/                        — конфігурації
+├── utils/                          — helpers, metrics, EES
+├── skillsdb_20.sql                 — схема БД (52 таблиці)
+├── TRAINING_LOG.md                 — повний лог експериментів
+├── requirements.txt
+└── README.md
+```
+
+---
+
+## Швидкий старт
+
+```bash
+# 1. Клонувати
+git clone https://github.com/sergiyscherbakov/dissertation_ml_project.git
+cd dissertation_ml_project
+
+# 2. Встановити залежності
+pip install -r requirements.txt
+
+# 3. Навчити фінальну модель (v9)
+OMP_NUM_THREADS=16 MKL_NUM_THREADS=16 python scripts/train_gat_hetero_v9.py
+
+# Або запустити будь-яку версію для порівняння:
+python scripts/train_gat.py               # v0 baseline
+python scripts/train_gat_hetero_v3.py     # v3 full schema
+```
+
+---
+
+## Математична модель EES
+
+Experience Equivalence Score — перетворення університетського досвіду у комерційний еквівалент:
+
+```
+EES = base_experience^0.8 × endorsement_factor × synergy_score × time_decay × threshold_bonus
+```
+
+- `base_experience` — логарифмічне зростання (перші місяці важливіші)
+- `endorsement_factor` — експоненціальне насичення (спадна корисність)
+- `synergy_score` — поліноміальна взаємодія навичок (Python+Django+PostgreSQL = бонус)
+- `time_decay` — експоненціальне згасання старого досвіду
+- `threshold_bonus` — сигмоїд для психологічного порогу 2 роки
+
+---
+
+## Гіперпараметри v9
+
+```python
+HIDDEN       = 128
+HEADS        = 4
+NUM_LAYERS   = 3
+DROPOUT      = 0.50
+EDGE_DROP    = 0.10
+FEAT_MASK_P  = 0.25
+LABEL_SMOOTH = 0.05
+LR           = 1e-4
+WEIGHT_DECAY = 2e-3
+BATCH_SIZE   = 1024
+MAX_EPOCHS   = 300
+PATIENCE     = 50
+# Optimizer: AdamW
+# Scheduler: OneCycleLR(max_lr=LR×5, pct_start=0.1, anneal_strategy='cos')
+# Loss: BCEWithLogitsLoss(pos_weight=neg/pos) з label smoothing
+```
+
+---
+
+## Цитування
+
+```bibtex
+@phdthesis{shcherbakov2026blockchain,
+  title     = {Modeling Transparent Interaction Between Education and Business
+               in the Digital Economy Based on Blockchain},
+  author    = {Shcherbakov, Sergiy},
+  year      = {2026},
+  school    = {KPI Igor Sikorsky},
+  type      = {PhD dissertation}
+}
+```
+
+---
+
+## Ліцензія
+
+MIT License — see LICENSE file

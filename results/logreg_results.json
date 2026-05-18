@@ -1,0 +1,7 @@
+{
+  "model": "Logistic Regression",
+  "hyperparameters": {"C": 1.0, "solver": "lbfgs", "max_iter": 1000},
+  "random_seed": 42,
+  "val_metrics": {"accuracy": 0.7873, "precision": 0.7918, "recall": 0.8069, "f1": 0.7992, "auc_roc": 0.8684},
+  "test_metrics": {"accuracy": 0.7780, "precision": 0.7859, "recall": 0.7929, "f1": 0.7894, "auc_roc": 0.8573}
+}

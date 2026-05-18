@@ -1,0 +1,188 @@
+# Configuration for Dissertation ML Project
+# Modeling transparent interaction between education and business
+
+# Dataset configuration
+dataset:
+  total_samples: 10000
+  train_size: 7000
+  val_size: 1500
+  test_size: 1500
+  
+  # Synthetic vs Real data
+  synthetic_ratio: 0.8  # 80% synthetic, 20% real
+  
+  # Distribution per set
+  train_synthetic: 6500
+  train_real: 500
+  val_synthetic: 1000
+  val_real: 500
+  test_synthetic: 500
+  test_real: 1000  # Maximum real data in test!
+  
+  # Class distribution (imbalanced)
+  negative_class_ratio: 0.65  # 65% not match
+  positive_class_ratio: 0.35  # 35% match
+  
+  # Features
+  candidate_features: 25
+  vacancy_features: 15
+  total_features: 40
+
+# Graph configuration
+graph:
+  num_nodes: 4200
+  num_edges: 39000
+  
+  nodes:
+    persons: 2000
+    organizations: 150
+    skills: 300
+    vacancies: 1500
+    projects: 250
+  
+  edges:
+    person_skill: 15000
+    skill_endorsement: 8000
+    person_organization: 5000
+    person_project: 2000
+    vacancy_skill: 9000
+  
+  node_feature_dim: 64
+  edge_feature_dim: 8
+
+# EES (Experience Equivalence Score) model parameters
+ees_model:
+  # Weights for experience types
+  weights:
+    internship: 0.5
+    university_project: 0.3
+    commercial_work: 1.0
+    freelance: 0.7
+    open_source: 0.4
+  
+  # Endorsement factor parameters
+  endorsement:
+    base: 1.0
+    multiplier: 0.5
+    decay_rate: 0.3
+  
+  # Time decay
+  time_decay_rate: 0.15
+  
+  # Synergy multipliers
+  synergy:
+    backend_stack: 1.3
+    ml_stack: 1.4
+    blockchain_stack: 1.5
+
+# GAT Model architecture
+gat:
+  in_channels: 64
+  hidden_channels: 128
+  num_heads: 8
+  num_layers: 3
+  dropout: 0.3
+  output_dim: 64
+  
+  # Multi-head output
+  multi_head_output:
+    enabled: true
+    num_heads: 4  # skills, experience, endorsements, education
+    intermediate_dim: 32
+
+# Baseline models
+baselines:
+  xgboost:
+    n_estimators: 200
+    max_depth: 5
+    learning_rate: 0.05
+    subsample: 0.8
+    colsample_bytree: 0.8
+  
+  feedforward:
+    hidden_layers: [128, 64, 32]
+    dropout: [0.3, 0.2, 0.0]
+    activation: 'relu'
+  
+  gcn:
+    hidden_channels: 128
+    num_layers: 3
+    dropout: 0.3
+
+# Training configuration
+training:
+  # General
+  batch_size: 32
+  max_epochs: 50
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  
+  # Optimizer
+  optimizer: 'adam'
+  scheduler:
+    type: 'reduce_on_plateau'
+    patience: 5
+    factor: 0.5
+    min_lr: 0.00001
+  
+  # Early stopping
+  early_stopping:
+    enabled: true
+    patience: 5
+    min_delta: 0.001
+    monitor: 'val_f1'  # Monitor F1 score, not loss
+  
+  # Checkpointing
+  save_best_only: true
+  save_every_n_epochs: 5
+  
+  # Multi-run evaluation
+  num_runs: 5
+  random_seeds: [42, 123, 456, 789, 101112]
+
+# Evaluation metrics
+evaluation:
+  primary_metric: 'f1'  # F1 is primary for imbalanced dataset
+  metrics:
+    - 'accuracy'
+    - 'precision'
+    - 'recall'
+    - 'f1'
+    - 'auc_roc'
+  
+  # GAT-specific checks
+  gat_checks:
+    optimization_convergence: true
+    generalization_test: true
+    generalization_gap: true
+    attention_analysis: true
+    robustness_test: true
+    baseline_comparison: true
+  
+  # Robustness testing
+  robustness:
+    edge_removal_rates: [0.1, 0.2, 0.3]
+    feature_noise_stds: [0.1, 0.2, 0.3]
+    node_permutation_ratios: [0.1, 0.2, 0.3]
+
+# Paths
+paths:
+  data_dir: 'data'
+  processed_dir: 'data/processed'
+  models_dir: 'models'
+  results_dir: 'results'
+  logs_dir: 'logs'
+
+# Database (if using real data from skillsdb_20)
+database:
+  host: 'localhost'
+  port: 3306
+  database: 'skillsdb_20'
+  username: 'root'
+  password: '1234'
+
+# Random seed for reproducibility
+random_seed: 42
+
+# Device
+device: 'cuda'  # or 'cpu' if no GPU

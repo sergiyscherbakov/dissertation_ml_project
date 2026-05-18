@@ -1,0 +1,33 @@
+{
+  "accuracy": 0.816,
+  "f1": 0.8191349934469201,
+  "precision": 0.8457374830852503,
+  "recall": 0.7941550190597204,
+  "auc_roc": 0.8951082723998496,
+  "loss": 0.4129817066987356,
+  "model": "SchemaGNN_v4",
+  "n_params": 18509403,
+  "node_types": [
+    "person",
+    "skill",
+    "skill_category",
+    "vacancy",
+    "org",
+    "specialty",
+    "job_position",
+    "product"
+  ],
+  "hyperparams": {
+    "hidden": 384,
+    "heads": 6,
+    "layers": 3,
+    "dropout": 0.4,
+    "weight_decay": 0.002,
+    "edge_drop": 0.1,
+    "batch_size": 512,
+    "lr": 0.0001,
+    "optimizer": "AdamW",
+    "scheduler": "OneCycleLR",
+    "patience": 30
+  }
+}
