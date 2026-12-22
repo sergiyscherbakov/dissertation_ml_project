@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Upload, Database, SlidersHorizontal, Workflow, Layers, Share2, Trophy, BookOpen, Network, Moon, Sun, Server } from 'lucide-react'
-import { api, type Dataset, type RunState, type Epoch, type LogLine } from './api'
+import { api, STATIC, type Dataset, type RunState, type Epoch, type LogLine } from './api'
 import UploadView from './views/UploadView'
 import DatasetView from './views/DatasetView'
 import SetupView from './views/SetupView'
@@ -34,11 +34,11 @@ export default function App() {
     let saved: { ds?: string; part?: number; run?: string; page?: Page } = {}
     try { saved = JSON.parse(localStorage.getItem('session') || '{}') } catch { /* немає збереженого стану */ }
     if (!saved.ds) return
-    fetch(`/api/datasets/${saved.ds}`).then(r => r.ok ? r.json() : null).then(d => {
+    api.dataset(saved.ds).catch(() => null).then(d => {
       if (!d) return
       setDs(d)
       setPartIdx(saved.part ?? 0)
-      if (saved.run) fetch(`/api/runs/${saved.run}`).then(r => { if (r.ok) setRunId(saved.run!) })
+      if (saved.run) api.runExists(saved.run).then(ok => { if (ok) setRunId(saved.run!) }).catch(() => undefined)
       if (saved.page) setPage(saved.page)
     }).catch(() => undefined)
   }, [])
@@ -101,15 +101,15 @@ export default function App() {
           ))}
           <div className="nav-label" style={{ marginTop: 14 }}>Дисертація</div>
           <button className={page === 'research' ? 'active' : ''} onClick={() => setPage('research')}>
-            <span className="num"><BookOpen size={15} /></span><span>Дослідження v0 до v9</span>
+            <span className="num"><BookOpen size={15} /></span><span>Модель v9</span>
           </button>
         </nav>
         <div className="side-foot">
-          <div className="row">
+          {STATIC ? <a className="btn" href="logout.php">Вийти</a> : <div className="row">
             <Server size={16} />
             <span>Сервер</span>
             <span className={`chip ${online ? 'green' : online === false ? 'red' : ''}`}>{online ? 'працює' : online === false ? 'недоступний' : 'перевірка'}</span>
-          </div>
+          </div>}
           {ds && <div>Файлів {ds.files.length}, частин {ds.parts.length}</div>}
           <button className="btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}{theme === 'dark' ? 'Світла тема' : 'Темна тема'}
@@ -124,7 +124,7 @@ export default function App() {
         {page === 'graph' && run && <GraphView run={run} />}
         {page === 'layers' && run && <LayersView run={run} />}
         {page === 'results' && run && <ResultsView run={run} />}
-        {page === 'research' && <ResearchView />}
+        {page === 'research' && <ResearchView finished={finished} onSetup={() => setPage(ds ? 'setup' : 'upload')} />}
       </main>
     </div>
   )

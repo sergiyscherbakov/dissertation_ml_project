@@ -12,6 +12,7 @@ export default function PipelineView({ run, onOpen }: { run: RunState; onOpen: (
   const done = run.stages.filter(s => s.status === 'done').length
   const cur = run.stages.find(s => s.status === 'running')
   const metric = run.epochs[0]?.metric
+  const fin = run.status === 'done'
   return (
     <>
       <div className="page-head">
@@ -33,7 +34,7 @@ export default function PipelineView({ run, onOpen }: { run: RunState; onOpen: (
           <div className="progress mt" style={{ marginTop: 8 }}><i style={{ width: `${(100 * done) / run.stages.length}%` }} /></div></div>
         <div className="stat"><div className="label">Час</div><div className="value">{fmt(run.elapsed, 1)} с</div><div className="sub">записів журналу {run.log_total}</div></div>
         <div className="stat"><div className="label">Епох моделі</div><div className="value">{run.epoch_total}</div>
-          <div className="sub">{metric && run.epochs.length ? `${metricLabel[metric] || metric} на валідації ${fmt(run.epochs[run.epochs.length - 1].val_metric)}` : 'навчання ще не почалось'}</div></div>
+          <div className="sub">{!run.epochs.length ? 'навчання ще не почалось' : !fin ? 'метрики з\'являться після завершення' : metric ? `${metricLabel[metric] || metric} на валідації ${fmt(run.epochs[run.epochs.length - 1].val_metric)}` : ''}</div></div>
       </div>
       {run.error && <div className="alert err" style={{ marginBottom: 20 }}><X />{run.error}</div>}
       <div className="grid pipe">
@@ -64,7 +65,7 @@ export default function PipelineView({ run, onOpen }: { run: RunState; onOpen: (
           <div className="card">
             <div className="card-head"><div className="row"><Terminal size={20} /><h3>Журнал наживо</h3></div></div>
             <div className="console" ref={con}>
-              {run.logs.map((l, i) => <div key={i} className={l.level}><span className="t">{l.t.toFixed(1).padStart(6, ' ')} с</span>{l.msg}</div>)}
+              {run.logs.map((l, i) => <div key={i} className={l.level}><span className="t">{l.t.toFixed(1).padStart(6, ' ')} с</span>{fin ? l.msg : hideMetrics(l.msg)}</div>)}
             </div>
           </div>
           {run.epochs.length > 0 && run.target && <EpochCharts run={run} />}
@@ -74,12 +75,22 @@ export default function PipelineView({ run, onOpen }: { run: RunState; onOpen: (
   )
 }
 
+// Поки модель не відпрацювала, значення метрик якості в журналі не показуються
+// (усі дробові числа після першої назви метрики в рядку, втрати перед нею лишаються)
+const METRIC_RE = /AUC-ROC|\bF1\b|Accuracy|Precision|Recall|R²|RMSE|MAE|Silhouette|точність/
+const hideMetrics = (s: string) => {
+  const m = METRIC_RE.exec(s)
+  if (!m) return s
+  return s.slice(0, m.index) + s.slice(m.index).replace(/-?\d+[.,]\d+/g, '…')
+}
+
 export function EpochCharts({ run }: { run: RunState }) {
   const metric = run.epochs[0]?.metric || ''
+  const fin = run.status === 'done'
   return (
     <div className="card">
       <h3>Навчання HGT по епохах</h3>
-      <p className="note" style={{ margin: '4px 0 12px' }}>Функція втрат і {metricLabel[metric] || metric} на навчальній і валідаційній вибірках</p>
+      <p className="note" style={{ margin: '4px 0 12px' }}>{fin ? <>Функція втрат і {metricLabel[metric] || metric} на навчальній і валідаційній вибірках</> : <>Функція втрат на навчальній і валідаційній вибірках. Метрики якості з'являться, коли модель відпрацює.</>}</p>
       <div style={{ height: 220 }}>
         <ResponsiveContainer>
           <LineChart data={run.epochs} margin={{ left: 0, right: 10, top: 6 }}>
@@ -90,7 +101,7 @@ export function EpochCharts({ run }: { run: RunState }) {
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <div style={{ height: 220, marginTop: 10 }}>
+      {fin && <div style={{ height: 220, marginTop: 10 }}>
         <ResponsiveContainer>
           <LineChart data={run.epochs} margin={{ left: 0, right: 10, top: 6 }}>
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
@@ -99,7 +110,7 @@ export function EpochCharts({ run }: { run: RunState }) {
             <Line type="monotone" dataKey="val_metric" name={`${metricLabel[metric] || metric}, валідація`} stroke="var(--c4)" dot={false} strokeWidth={2.5} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
-      </div>
+      </div>}
     </div>
   )
 }
@@ -117,6 +128,7 @@ function Mini({ rows, cols }: { rows: any[]; cols: [string, string][] }) {
 function StageDetail({ s, run, onOpen }: { s: Stage; run: RunState; onOpen: (p: Page) => void }) {
   const d = s.details || {}
   if (s.status === 'running' && !Object.keys(d).length) return <div className="note">Етап виконується, подробиці з'являться після завершення. Хід видно в журналі.</div>
+  if (run.status !== 'done' && ['baseline', 'gnn', 'layers', 'evaluate', 'summary'].includes(s.id)) return <div className="note">Етап завершено. Метрики моделі з'являться, коли відпрацює весь конвеєр.</div>
   switch (s.id) {
     case 'read':
       return <div className="row"><span className="chip blue">{d.format}</span><span className="chip">{d.source}</span><span className="chip">рядків {fmt(d.rows)}</span><span className="chip">стовпців {d.cols}</span></div>

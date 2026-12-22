@@ -1,6 +1,43 @@
-import { useRef, useState } from 'react'
-import { UploadCloud, Loader2, FileSpreadsheet, AlertTriangle } from 'lucide-react'
-import { api, type Dataset } from '../api'
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { useEffect, useRef, useState } from 'react'
+import { UploadCloud, Loader2, FileSpreadsheet, AlertTriangle, Database, ArrowRight } from 'lucide-react'
+import { api, fmt, STATIC, type Dataset } from '../api'
+
+function StaticDataset({ onLoaded }: { onLoaded: (d: Dataset) => void }) {
+  const [about, setAbout] = useState<any>(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  useEffect(() => { fetch('data/about.json', { cache: 'no-cache' }).then(r => r.json()).then(setAbout).catch(() => setAbout({})) }, [])
+  const open = async () => {
+    setBusy(true); setErr(null)
+    try { onLoaded(await api.demo()) } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
+  }
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Датасет вакансій і резюме</h1>
+          <p>Реальні вакансії й резюме різних професій (IT, продажі, фінанси, логістика, сфера послуг, виробництво та інші) з українських сайтів пошуку роботи, зібрані {about?.collected || '—'}. З них сформовано пари
+            «кандидат — вакансія»: для кожної пари рахуються збіг навичок, досвіду, рівня й зарплати, а мітка відповідності визначається за близькістю
+            повних текстів резюме і вакансії, якої серед ознак немає. Модель вчиться передбачати відповідність лише за структурованими ознаками.
+            Персональні дані (імена, контакти, фото) не зберігались.</p>
+        </div>
+        <button className="btn primary big" disabled={busy || !about} onClick={open}>{busy ? <Loader2 className="spin" /> : <Database size={20} />} Відкрити датасет <ArrowRight size={20} /></button>
+      </div>
+      {err && <div className="alert err"><AlertTriangle size={22} /><div>{err}</div></div>}
+      {about?.sources && <div className="grid g4">
+        {about.sources.map((s: any) => (
+          <div className="stat" key={s.name}><div className="label">{s.name}</div><div className="value">{fmt(s.total)}</div><div className="sub">вакансій {fmt(s.vacancy)}, резюме {fmt(s.resume)}</div></div>
+        ))}
+      </div>}
+      {about?.tables && <div className="card mt">
+        <h2>Таблиці датасету</h2>
+        <div className="table-wrap mt"><table className="data"><thead><tr><th>Таблиця</th><th>Рядків</th><th>Стовпців</th><th>Що містить</th></tr></thead>
+          <tbody>{about.tables.map((t: any) => <tr key={t.name}><td>{t.name}</td><td className="num">{fmt(t.rows)}</td><td className="num">{fmt(t.cols)}</td><td>{t.note}</td></tr>)}</tbody></table></div>
+      </div>}
+    </>
+  )
+}
 
 const FORMATS = ['CSV', 'TSV', 'TXT', 'XLSX', 'XLS', 'ODS', 'JSON', 'JSONL', 'YAML', 'XML', 'HTML', 'Parquet', 'Feather', 'ORC',
   'SQL-дамп', 'SQLite', 'NumPy', 'SPSS', 'Stata', 'SAS', 'ZIP', 'TAR', 'GZIP', 'зображення', 'будь-який текст']
@@ -22,6 +59,8 @@ export default function UploadView({ onLoaded }: { onLoaded: (d: Dataset) => voi
       setErr((e as Error).message)
     } finally { setBusy(false) }
   }
+
+  if (STATIC) return <StaticDataset onLoaded={onLoaded} />
 
   return (
     <>

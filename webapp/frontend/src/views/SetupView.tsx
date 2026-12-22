@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Play, Loader2, AlertTriangle, Target, Sigma, Network } from 'lucide-react'
-import { api, kindLabel, type Dataset, type PartContent } from '../api'
+import { api, kindLabel, STATIC, type Dataset, type PartContent } from '../api'
 
 export default function SetupView({ ds, partIdx, setPartIdx, onStart }: { ds: Dataset; partIdx: number; setPartIdx: (i: number) => void; onStart: (id: string) => void }) {
   const tables = ds.parts.filter(p => p.kind === 'table')
@@ -24,12 +24,18 @@ export default function SetupView({ ds, partIdx, setPartIdx, onStart }: { ds: Da
   useEffect(() => {
     if (idx === undefined) return
     if (idx !== partIdx) setPartIdx(idx)
-    api.part(ds.id, idx).then(p => {
+    api.part(ds.id, idx).then(async p => {
       setC(p)
       setTarget(p.suggest?.target || '')
       setTask(p.suggest?.task || 'classification')
       setExclude([])
       setEesMap({})
+      const cfg = STATIC ? await api.config().catch(() => null) : null
+      if (cfg) {
+        setTarget(cfg.target || ''); setTask(cfg.task || 'classification'); setExclude(cfg.exclude || [])
+        setEpochs(cfg.epochs); setHidden(cfg.hidden); setHeads(cfg.heads); setKnn(cfg.knn); setValueTypes(cfg.value_types)
+        setEesFeature(cfg.ees_feature !== false)
+      }
     })
   }, [ds.id, idx])
 
@@ -59,6 +65,8 @@ export default function SetupView({ ds, partIdx, setPartIdx, onStart }: { ds: Da
         <button className="btn primary big" disabled={busy || !c} onClick={start}>{busy ? <Loader2 className="spin" /> : <Play size={20} />} Запустити конвеєр</button>
       </div>
       {err && <div className="alert err" style={{ marginBottom: 20 }}><AlertTriangle />{err}</div>}
+      {STATIC && <div className="alert" style={{ marginBottom: 20 }}><AlertTriangle />Онлайн-версія показує прогін моделі останньої версії на цьому датасеті з наведеними налаштуваннями. Змінити їх можна лише в локальній версії.</div>}
+      <fieldset disabled={STATIC} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
       <div className="grid g2">
         <div className="card">
           <div className="card-head"><div className="row"><Target color="var(--c1)" /><h2>Дані і ціль</h2></div></div>
@@ -127,6 +135,7 @@ export default function SetupView({ ds, partIdx, setPartIdx, onStart }: { ds: Da
           </div>
         </div>
       </div>
+      </fieldset>
     </>
   )
 }

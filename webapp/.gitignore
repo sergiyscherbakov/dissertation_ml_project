@@ -2,3 +2,5 @@ node_modules/
 frontend/dist/
 backend/storage/
 __pycache__/
+frontend/dist-static/
+static_data/

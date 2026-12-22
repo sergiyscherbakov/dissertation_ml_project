@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars */
 export type Kind = 'table' | 'tree' | 'text' | 'binary' | 'image'
 
 export interface PartSummary {
@@ -42,7 +42,77 @@ async function j<T>(r: Response): Promise<T> {
   return r.json()
 }
 
-export const api = {
+// Онлайн-версія без сервера обробки: датасет і прогін конвеєра заздалегідь обчислені й лежать у data/,
+// прогін відтворюється в реальному часі зі стиснутою шкалою.
+export const STATIC = import.meta.env.VITE_STATIC === '1'
+const D = 'data/'
+const cache: Record<string, Promise<any>> = {}
+const sj = (f: string) => (cache[f] ??= fetch(D + f, { cache: 'no-cache' }).then(j<any>))
+const REPLAY_SECONDS = 75
+const RUN_KEY = 'static_run_started'
+
+function replay(full: RunState, sinceLog: number, sinceEpoch: number): RunState {
+  let start = Number(sessionStorage.getItem(RUN_KEY) || 0)
+  if (!start) { start = Date.now(); sessionStorage.setItem(RUN_KEY, String(start)) }
+  const total = Math.max(1, full.elapsed)
+  const k = total / REPLAY_SECONDS
+  const t = ((Date.now() - start) / 1000) * k
+  if (t >= total) {
+    return { ...full, logs: full.logs.slice(sinceLog), epochs: full.epochs.slice(sinceEpoch), log_total: full.logs.length, epoch_total: full.epochs.length }
+  }
+  const stages = full.stages.map(s => {
+    if (s.finished !== null && s.finished <= t) return s
+    if (s.started !== null && s.started <= t) return { ...s, status: 'running', finished: null, details: {} }
+    return { ...s, status: 'pending', started: null, finished: null, details: {} }
+  })
+  const logs = full.logs.filter(l => l.t <= t)
+  const gnn = full.stages.find(s => s.id === 'gnn')
+  let epochs: Epoch[] = []
+  if (gnn && gnn.started !== null && t > gnn.started) {
+    const span = Math.max(0.001, (gnn.finished ?? total) - gnn.started)
+    const n = Math.floor(full.epochs.length * Math.min(1, (t - gnn.started) / span))
+    epochs = full.epochs.slice(0, n)
+  }
+  return { ...full, status: 'running', stages, logs: logs.slice(sinceLog), log_total: logs.length,
+    epochs: epochs.slice(sinceEpoch), epoch_total: epochs.length, result: {}, elapsed: Math.round(t * 10) / 10 }
+}
+
+function sortRows(all: Rows, p: { offset: number; limit: number; sort?: string; desc?: boolean; q?: string }): Rows {
+  let idx = all.rows.map((_, i) => i)
+  if (p.q) { const q = p.q.toLowerCase(); idx = idx.filter(i => all.rows[i].some(v => v !== null && String(v).toLowerCase().includes(q))) }
+  if (p.sort) {
+    const c = all.columns.indexOf(p.sort)
+    if (c >= 0) idx.sort((a, b) => {
+      const x = all.rows[a][c], y = all.rows[b][c]
+      const r = x === null ? 1 : y === null ? -1 : typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'uk')
+      return p.desc ? -r : r
+    })
+  }
+  const page = idx.slice(p.offset, p.offset + p.limit)
+  return { total: idx.length, offset: p.offset, columns: all.columns, rows: page.map(i => all.rows[i]), index: page.map(i => all.index[i]) }
+}
+
+const staticApi = {
+  health: () => Promise.resolve({ ok: true }),
+  demo: () => sj('dataset.json') as Promise<Dataset>,
+  dataset: (_id: string) => sj('dataset.json') as Promise<Dataset>,
+  upload: (_files: File[], _onProgress?: (p: number) => void): Promise<Dataset> => Promise.reject(new Error('У онлайн-версії працює підготовлений датасет')),
+  part: (_ds: string, i: number) => sj(`part-${i}.json`) as Promise<PartContent>,
+  rows: (_ds: string, i: number, p: { offset: number; limit: number; sort?: string; desc?: boolean; q?: string }) => sj(`rows-${i}.json`).then((all: Rows) => sortRows(all, p)),
+  config: () => sj('config.json'),
+  startRun: (_cfg: any) => { sessionStorage.setItem(RUN_KEY, String(Date.now())); return Promise.resolve({ id: 'static' }) },
+  run: (_id: string, sinceLog: number, sinceEpoch: number) => sj('run.json').then((full: RunState) => replay(full, sinceLog, sinceEpoch)),
+  runExists: (_id: string) => Promise.resolve(!!sessionStorage.getItem(RUN_KEY)),
+  cancel: (_id: string) => { sessionStorage.removeItem(RUN_KEY); return Promise.resolve({ ok: true }) },
+  eesRoles: () => sj('ees_roles.json') as Promise<{ role: string; label: string }[]>,
+  research: () => sj('research.json'),
+}
+
+const serverApi = {
+  demo: () => Promise.reject(new Error('Підготовлений датасет доступний лише в онлайн-версії')) as Promise<Dataset>,
+  dataset: (id: string) => fetch(`/api/datasets/${id}`).then(j<Dataset>),
+  config: () => Promise.resolve(null as any),
+  runExists: (id: string) => fetch(`/api/runs/${id}`).then(r => r.ok),
   health: () => fetch('/api/health').then(j<any>),
   upload: (files: File[], onProgress?: (p: number) => void) => new Promise<Dataset>((resolve, reject) => {
     const fd = new FormData()
@@ -73,6 +143,8 @@ export const api = {
   eesRoles: () => fetch('/api/ees/roles').then(j<{ role: string; label: string }[]>),
   research: () => fetch('/api/research').then(j<any>),
 }
+
+export const api = STATIC ? staticApi : serverApi
 
 export const fmt = (v: any, d = 4): string => {
   if (v === null || v === undefined || v === '') return '—'

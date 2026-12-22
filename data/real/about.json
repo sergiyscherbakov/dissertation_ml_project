@@ -1,0 +1,51 @@
+{
+ "collected": "22.12.2026",
+ "sources": [
+  {
+   "name": "dou.ua",
+   "vacancy": 1295,
+   "resume": 0,
+   "total": 1295
+  },
+  {
+   "name": "work.ua",
+   "vacancy": 675,
+   "resume": 387,
+   "total": 1062
+  },
+  {
+   "name": "djinni.co",
+   "vacancy": 287,
+   "resume": 0,
+   "total": 287
+  },
+  {
+   "name": "robota.ua",
+   "vacancy": 0,
+   "resume": 1600,
+   "total": 1600
+  }
+ ],
+ "tables": [
+  {
+   "name": "pairs.csv",
+   "rows": 19870,
+   "cols": 140,
+   "note": "Пари кандидат — вакансія з ознаками обох сторін, ознаками відповідності і міткою match_label"
+  },
+  {
+   "name": "candidates.csv",
+   "rows": 1987,
+   "cols": 69,
+   "note": "Кандидати з резюме: досвід, освіта, англійська, навички"
+  },
+  {
+   "name": "vacancies.csv",
+   "rows": 2257,
+   "cols": 65,
+   "note": "Вакансії: рівень, зарплата, досвід, віддалено, навички"
+  }
+ ],
+ "positive_share": 0.3504,
+ "usd_uah": 41.5
+}
