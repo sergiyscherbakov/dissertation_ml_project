@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Upload, Database, SlidersHorizontal, Workflow, Layers, Share2, Trophy, BookOpen, Network, Moon, Sun, Server } from 'lucide-react'
+import { Upload, Database, SlidersHorizontal, Workflow, Layers, Share2, Trophy, BookOpen, Network, Moon, Sun, Server, UserCheck, Table2 } from 'lucide-react'
 import { api, STATIC, type Dataset, type RunState, type Epoch, type LogLine } from './api'
 import UploadView from './views/UploadView'
 import DatasetView from './views/DatasetView'
@@ -9,8 +9,10 @@ import LayersView from './views/LayersView'
 import GraphView from './views/GraphView'
 import ResultsView from './views/ResultsView'
 import ResearchView from './views/ResearchView'
+import CandidateView from './views/CandidateView'
+import DataView from './views/DataView'
 
-export type Page = 'upload' | 'dataset' | 'setup' | 'pipeline' | 'graph' | 'layers' | 'results' | 'research'
+export type Page = 'upload' | 'dataset' | 'setup' | 'pipeline' | 'graph' | 'layers' | 'results' | 'candidate' | 'data' | 'research'
 
 export default function App() {
   const [page, setPage] = useState<Page>('upload')
@@ -83,6 +85,7 @@ export default function App() {
     { id: 'graph', label: 'Граф і зв\'язки', icon: <Share2 size={20} />, enabled: !!run?.result?.graph },
     { id: 'layers', label: 'Три шари моделі', icon: <Layers size={20} />, enabled: supervised && (!!run?.result?.live_layers || !!run?.result?.layers) },
     { id: 'results', label: 'Результати і EES', icon: <Trophy size={20} />, enabled: finished },
+    { id: 'candidate', label: 'Оцінка кандидата', icon: <UserCheck size={20} />, enabled: finished && supervised },
   ]
 
   return (
@@ -99,6 +102,10 @@ export default function App() {
               <span className="num">{i + 1}</span>{s.icon}<span>{s.label}</span>
             </button>
           ))}
+          <div className="nav-label" style={{ marginTop: 14 }}>Дані</div>
+          <button className={page === 'data' ? 'active' : ''} onClick={() => setPage('data')}>
+            <span className="num"><Table2 size={15} /></span><span>Перегляд даних</span>
+          </button>
           <div className="nav-label" style={{ marginTop: 14 }}>Дисертація</div>
           <button className={page === 'research' ? 'active' : ''} onClick={() => setPage('research')}>
             <span className="num"><BookOpen size={15} /></span><span>Модель v9</span>
@@ -124,6 +131,8 @@ export default function App() {
         {page === 'graph' && run && <GraphView run={run} />}
         {page === 'layers' && run && <LayersView run={run} />}
         {page === 'results' && run && <ResultsView run={run} />}
+        {page === 'candidate' && <CandidateView />}
+        {page === 'data' && <DataView ds={ds} />}
         {page === 'research' && <ResearchView finished={finished} onSetup={() => setPage(ds ? 'setup' : 'upload')} />}
       </main>
     </div>

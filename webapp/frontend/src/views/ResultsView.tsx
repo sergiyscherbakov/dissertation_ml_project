@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Download, Trophy, Sigma, Search } from 'lucide-react'
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, CartesianGrid, Legend, ScatterChart, Scatter, ZAxis, Cell } from 'recharts'
-import { fmt, metricLabel, HEX, type RunState } from '../api'
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, CartesianGrid, Legend, ScatterChart, Scatter, ZAxis, Cell, LabelList } from 'recharts'
+import { fmt, metricLabel, HEX, STATIC, type RunState } from '../api'
 import { Projection } from './LayersView'
 
 export default function ResultsView({ run }: { run: RunState }) {
@@ -94,21 +94,62 @@ function Supervised({ r }: { r: any }) {
           <div className="card"><h2>Звіт за класами</h2><p className="note" style={{ margin: '4px 0 12px' }}>Модель «{r.best}»</p><Report rows={r.report} /></div>
         </div>
       )}
+      <EesExperience />
       {r.importance && (
         <div className="card mt">
           <h2>Важливість ознак</h2>
           <p className="note" style={{ margin: '4px 0 12px' }}>За деревною моделлю (зменшення неоднорідності у вузлах дерев)</p>
           <div style={{ height: Math.max(260, r.importance.length * 32) }}>
             <ResponsiveContainer>
-              <BarChart data={r.importance} layout="vertical" margin={{ left: 10, right: 40 }}>
+              <BarChart data={r.importance} layout="vertical" margin={{ left: 10, right: 70 }}>
                 <XAxis type="number" tickFormatter={v => v.toFixed(3)} /><YAxis type="category" dataKey="feature" width={280} tick={{ fontSize: 14 }} /><Tooltip formatter={(v: number) => fmt(v)} />
-                <Bar dataKey="value" fill="var(--c4)" radius={[0, 6, 6, 0]} />
+                <Bar dataKey="value" fill="var(--c4)" radius={[0, 6, 6, 0]}>
+                  <LabelList dataKey="value" position="right" formatter={(v: number) => fmt(v, 3)} style={{ fontSize: 13, fontWeight: 600, fill: 'var(--text)' }} />
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
       )}
     </>
+  )
+}
+
+// Як EES змінює оцінку достатності досвіду: кандидат проходить, якщо комерційний досвід + EES ≥ потрібного у вакансії
+function EesExperience() {
+  const [d, setD] = useState<any>(null)
+  useEffect(() => {
+    if (!STATIC) return
+    fetch('data/about.json', { cache: 'no-cache' }).then(x => x.json()).then(a => setD(a.ees_experience || null)).catch(() => setD(null))
+  }, [])
+  if (!d) return null
+  const pct = (v: number) => `${fmt(v * 100, 1)}%`
+  return (
+    <div className="card mt">
+      <h2>Досвід з урахуванням EES</h2>
+      <p className="note" style={{ margin: '4px 0 12px' }}>Досвіду кандидата достатньо для вакансії, якщо комерційний досвід плюс EES (академічний і проєктний досвід
+        у роках комерційного еквівалента) не менший за потрібний у вакансії. Пар з указаним потрібним досвідом {fmt(d.pairs_with_requirement)}.</p>
+      <div className="grid g4">
+        <div className="stat"><div className="label">Достатньо без EES</div><div className="value">{pct(d.ok_without_ees)}</div></div>
+        <div className="stat accent"><div className="label">Достатньо з EES</div><div className="value">{pct(d.ok_with_ees)}</div></div>
+        <div className="stat"><div className="label">Середній EES</div><div className="value">{fmt(d.ees_mean, 3)}</div><div className="sub">максимум {fmt(d.ees_max, 2)}</div></div>
+        <div className="stat"><div className="label">Кандидатів з EES &gt; 0,5</div><div className="value">{pct(d.ees_share_over_05)}</div></div>
+      </div>
+      <div style={{ height: 240, marginTop: 16 }}>
+        <ResponsiveContainer>
+          <BarChart data={d.groups} layout="vertical" margin={{ left: 10, right: 70 }}>
+            <XAxis type="number" domain={[0, 1]} tickFormatter={v => `${Math.round(v * 100)}%`} />
+            <YAxis type="category" dataKey="name" width={260} tick={{ fontSize: 14 }} />
+            <Tooltip formatter={(v: number) => pct(v)} labelFormatter={(l: string) => `${l}, пар ${fmt(d.groups.find((g: any) => g.name === l)?.pairs)}`} />
+            <Bar dataKey="match_rate" name="Частка пар з міткою «підходить»" fill="var(--c3)" radius={[0, 6, 6, 0]}>
+              <LabelList dataKey="match_rate" position="right" formatter={(v: number) => pct(v)} style={{ fontSize: 13, fontWeight: 600, fill: 'var(--text)' }} />
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="table-wrap mt"><table className="data"><thead><tr><th>Група пар</th><th>Пар</th><th>З міткою «підходить»</th></tr></thead>
+        <tbody>{d.groups.map((g: any) => <tr key={g.name}><td>{g.name}</td><td className="num">{fmt(g.pairs)}</td><td className="num">{g.match_rate === null ? '—' : pct(g.match_rate)}</td></tr>)}</tbody></table></div>
+    </div>
   )
 }
 

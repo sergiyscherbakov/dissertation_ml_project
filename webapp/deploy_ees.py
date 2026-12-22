@@ -37,13 +37,21 @@ def remote_sizes(ftp: FTP_TLS, d: str) -> dict:
         return {}
 
 
-def upload(ftp: FTP_TLS, local: Path, remote_dir: str, sizes: dict, data: bytes | None = None, name: str | None = None) -> bool:
+MANIFEST = HERE / ".deploy_manifest.json"   # md5 залитих файлів: порівняння за розміром пропускало index.html з тим самим розміром
+
+
+def upload(ftp: FTP_TLS, local: Path, remote_dir: str, sizes: dict, data: bytes | None = None, name: str | None = None,
+           manifest: dict | None = None) -> bool:
+    import hashlib
+    import io
     name = name or local.name
     blob = data if data is not None else local.read_bytes()
-    if sizes.get(name) == len(blob):
+    key, digest = f"{remote_dir}/{name}", hashlib.md5(blob).hexdigest()
+    if manifest is not None and manifest.get(key) == digest and sizes.get(name) == len(blob):
         return False
-    import io
     ftp.storbinary(f"STOR {remote_dir}/{name}", io.BytesIO(blob))
+    if manifest is not None:
+        manifest[key] = digest
     return True
 
 
@@ -69,14 +77,17 @@ def main(data_dir: Path):
             plan.append((f, f"{root}/app/data", gzip.compress(raw, 9), f.name + ".gz"))
     sent = 0
     cache: dict[str, dict] = {}
+    import json as _json
+    manifest = _json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.exists() else {}
     for f, rdir, blob, name in plan:
         rdir = rdir.replace("//", "/")
         if rdir not in cache:
             ensure(ftp, rdir)
             cache[rdir] = remote_sizes(ftp, rdir)
-        if upload(ftp, f, rdir, cache[rdir], blob, name):
+        if upload(ftp, f, rdir, cache[rdir], blob, name, manifest):
             sent += 1
             print("→", f"{rdir}/{name or f.name}")
+            MANIFEST.write_text(_json.dumps(manifest, indent=1), encoding="utf-8")
     ftp.quit()
     print(f"залито файлів {sent} з {len(plan)}")
 

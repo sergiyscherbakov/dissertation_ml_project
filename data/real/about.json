@@ -9,9 +9,9 @@
   },
   {
    "name": "work.ua",
-   "vacancy": 675,
-   "resume": 387,
-   "total": 1062
+   "vacancy": 1261,
+   "resume": 1433,
+   "total": 2694
   },
   {
    "name": "djinni.co",
@@ -29,23 +29,48 @@
  "tables": [
   {
    "name": "pairs.csv",
-   "rows": 19870,
-   "cols": 140,
+   "rows": 27297,
+   "cols": 142,
    "note": "Пари кандидат — вакансія з ознаками обох сторін, ознаками відповідності і міткою match_label"
   },
   {
    "name": "candidates.csv",
-   "rows": 1987,
-   "cols": 69,
+   "rows": 3033,
+   "cols": 70,
    "note": "Кандидати з резюме: досвід, освіта, англійська, навички"
   },
   {
    "name": "vacancies.csv",
-   "rows": 2257,
+   "rows": 2843,
    "cols": 65,
    "note": "Вакансії: рівень, зарплата, досвід, віддалено, навички"
   }
  ],
- "positive_share": 0.3504,
+ "positive_share": 0.3501,
+ "ees_experience": {
+  "pairs_with_requirement": 13651,
+  "ok_without_ees": 0.5526,
+  "ok_with_ees": 0.5603,
+  "groups": [
+   {
+    "name": "Досвіду достатньо без EES",
+    "pairs": 7544,
+    "match_rate": 0.3767
+   },
+   {
+    "name": "Достатньо лише завдяки EES",
+    "pairs": 105,
+    "match_rate": 0.3714
+   },
+   {
+    "name": "Недостатньо навіть з EES",
+    "pairs": 6002,
+    "match_rate": 0.3499
+   }
+  ],
+  "ees_mean": 0.0673,
+  "ees_max": 2.4228,
+  "ees_share_over_05": 0.0551
+ },
  "usd_uah": 41.5
 }

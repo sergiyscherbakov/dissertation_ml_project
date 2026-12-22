@@ -55,11 +55,20 @@ export default function ResearchView({ finished, onSetup }: { finished: boolean;
               <h2>Стабільність v9 за 5 запусків</h2>
               <div className="table-wrap mt"><table className="data"><thead><tr><th>Seed</th><th>AUC-ROC</th><th>F1</th><th>Accuracy</th></tr></thead>
                 <tbody>{(d.multiseed?.runs || []).map((x: any) => <tr key={x.seed}><td>{x.seed}</td><td className="num">{fmt(x.auc_roc)}</td><td className="num">{fmt(x.f1)}</td><td className="num">{fmt(x.accuracy)}</td></tr>)}</tbody></table></div>
-              {d.classic.length > 0 && <><h3 style={{ margin: '18px 0 10px' }}>Класичні моделі на табличних ознаках</h3>
-                <div className="table-wrap"><table className="data"><thead><tr><th>Модель</th><th>AUC-ROC</th><th>F1</th><th>Accuracy</th></tr></thead>
-                  <tbody>{d.classic.map((x: any) => <tr key={x.name}><td>{x.name}</td><td className="num">{fmt(x.auc_roc)}</td><td className="num">{fmt(x.f1)}</td><td className="num">{fmt(x.accuracy)}</td></tr>)}</tbody></table></div></>}
             </div>
           </div>
+          {d.classic.length > 0 && <div className="card mt">
+            <h2>Класичні моделі на табличних ознаках</h2>
+            <p className="note" style={{ margin: '4px 0 12px' }}>Ті самі дані skillsdb_20, ознаки зведені в одну таблицю без графу. Для порівняння з моделлю v9.</p>
+            <div className="table-wrap"><table className="data"><thead><tr><th>Модель</th><th>AUC-ROC</th><th>F1</th><th>Accuracy</th>
+              {d.classic.some((x: any) => x.precision !== undefined) && <><th>Precision</th><th>Recall</th></>}</tr></thead>
+              <tbody>
+                <tr className="best"><td>Schema GNN v9</td><td className="num">{fmt(v9.test?.auc_roc ?? 0.9262)}</td><td className="num">{fmt(v9.test?.f1 ?? 0.8604)}</td><td className="num">{fmt(v9.test?.accuracy ?? 0.8547)}</td>
+                  {d.classic.some((x: any) => x.precision !== undefined) && <><td className="num">{fmt(v9.test?.precision)}</td><td className="num">{fmt(v9.test?.recall)}</td></>}</tr>
+                {d.classic.map((x: any) => <tr key={x.name}><td>{x.name}</td><td className="num">{fmt(x.auc_roc)}</td><td className="num">{fmt(x.f1)}</td><td className="num">{fmt(x.accuracy)}</td>
+                  {d.classic.some((y: any) => y.precision !== undefined) && <><td className="num">{fmt(x.precision)}</td><td className="num">{fmt(x.recall)}</td></>}</tr>)}
+              </tbody></table></div>
+          </div>}
         </>
       )}
     </>

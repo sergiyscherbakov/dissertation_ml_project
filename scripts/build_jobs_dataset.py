@@ -105,11 +105,23 @@ LEVEL = [(4, r"\blead\b|head of|керівник|тімлід|team lead|architec
 ENG = [(5, r"c2|proficient|вільн"), (4, r"c1|advanced"), (3, r"b2|upper"), (2, r"b1|intermediate|середн"), (1, r"a2|pre.?intermediate|elementary|базов|a1|beginner")]
 
 
-def role_of(title: str) -> str:
+CAT_ROLE = {  # рубрики work.ua → професійні групи
+    "administration": "office_admin", "construction-architecture": "construction", "accounting": "accounting_finance",
+    "hotel-restaurant-tourism": "hospitality", "design-art": "design", "publishing-media": "marketing", "beauty-sports": "beauty_sports",
+    "culture-music-showbiz": "culture", "logistic-supply-chain": "logistics_warehouse", "marketing-advertising-pr": "marketing",
+    "healthcare": "medical", "real-estate": "real_estate", "education-scientific": "education", "security": "security",
+    "sales": "sales_retail", "production-engineering": "production", "retail": "sales_retail", "office-secretarial": "office_admin",
+    "agriculture": "agriculture", "insurance": "accounting_finance", "customer-service": "customer_service",
+    "telecommunications": "support_admin", "management-executive": "management", "auto-transport": "driver",
+    "hr-recruitment": "legal_hr", "banking-finance": "accounting_finance", "legal": "legal_hr",
+}
+
+
+def role_of(title: str, category: str | None = None) -> str:
     for n, r in ROLE_RE:
         if r.search(title or ""):
             return n
-    return "other"
+    return CAT_ROLE.get(category or "", "other")
 
 
 def level_of(text: str) -> int:
@@ -216,7 +228,7 @@ def vacancy_row(o: dict) -> dict:
         req = float(m.group(1).replace(",", ".")) if m else (0.0 if re.search(r"без досвіду|no experience", full, re.I) else None)
     remote = int(bool(re.search(r"віддален|remote|дистанц|telecommute", f"{meta} {o.get('remote') or ''} {title}", re.I)))
     sk = skills_of(full)
-    return {"vacancy_id": sid("VAC", o["url"]), "vacancy_source": o["source"], "vacancy_title": title[:120], "vacancy_role": role_of(title),
+    return {"vacancy_id": sid("VAC", o["url"]), "vacancy_source": o["source"], "vacancy_title": title[:120], "vacancy_role": role_of(title, o.get("category")),
             "vacancy_position_level": level_of(title + " " + text[:600]), "vacancy_salary_min": lo, "vacancy_salary_max": hi,
             "vacancy_required_experience": req, "vacancy_remote_allowed": remote, "vacancy_english_level": english_of(full),
             "vacancy_skills_count": sum(sk.values()), **{f"vacancy_skill_{k}": v for k, v in sk.items()}, "_text": full}
@@ -242,7 +254,13 @@ def candidate_row(o: dict) -> dict:
         text = o.get("text") or ""
         full = f"{title} {text}"
         age = re.search(r"(\d{2})\s*(?:рік|роки|років)\b", text)
-        years = years_from_text(text) or None
+        # тривалості досвіду в картці: «Посада, Компанія, 2 роки 3 місяці» (вік — перший збіг «NN років», його пропускаємо)
+        rest = text[age.end():] if age else text
+        years = 0.0
+        for y, m in re.findall(r"(?:(\d+)\s*(?:рік|роки|років))?\s*(?:(\d+)\s*(?:місяць|місяці|місяців))?(?=[,\s]|$)", rest):
+            if y or m:
+                years += int(y or 0) + int(m or 0) / 12
+        years = round(years, 2) if years else (years_from_text(text) or None)
         sal_lo, sal_hi = money((re.search(r"\d[\d\s]{2,}\s*грн", text) or [""])[0])
         edu = 3 if re.search(r"вища освіта|вища\b", text, re.I) else None
         student = int(bool(re.search(r"студент", text, re.I)))
@@ -266,7 +284,7 @@ def candidate_row(o: dict) -> dict:
         years_ago = 0.0 if re.search(r"по теперішній час|по нинішній час|по сьогодні", exp_part) else (None if not exp_part else 1.0)
     projects = len(re.findall(r"проєкт|проект|project|портфоліо|github", full, re.I))
     sk = skills_of(full)
-    return {"candidate_id": sid("CAND", o["url"]), "candidate_source": o["source"], "candidate_title": title[:120], "candidate_role": role_of(title),
+    return {"candidate_id": sid("CAND", o["url"]), "candidate_source": o["source"], "candidate_title": title[:120], "candidate_role": role_of(title, o.get("category")),
             "candidate_age": int(age.group(1)) if age else None, "candidate_education_level": edu, "candidate_is_student": student,
             "candidate_years_experience": years, "candidate_jobs_count": n_jobs, "candidate_internships_count": intern,
             "candidate_projects_count": min(projects, 10), "candidate_years_ago": years_ago,
@@ -286,9 +304,17 @@ def build(raw: Path, out: Path):
         for c in cols:
             df[c] = pd.to_numeric(df[c], errors="coerce")
             df.loc[(df[c] < 3000) | (df[c] > 500_000), c] = np.nan
+    C["candidate_age"] = pd.to_numeric(C["candidate_age"], errors="coerce")
+    C.loc[(C["candidate_age"] < 15) | (C["candidate_age"] > 80), "candidate_age"] = np.nan
     for df, c, mx in ((C, "candidate_years_experience", 50), (C, "candidate_years_ago", 40), (V, "vacancy_required_experience", 15)):
         df[c] = pd.to_numeric(df[c], errors="coerce")
         df.loc[df[c] > mx, c] = np.nan
+
+    # EES кандидата за формулою вебінтерфейсу (webapp/backend/ees.py): стажування, проєкти, давність досвіду
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "webapp" / "backend"))
+    import ees as ees_mod
+    cfg = ees_mod.load_cfg(Path(__file__).resolve().parents[1])
+    C["_ees"] = ees_mod.compute(C, cfg, ees_mod.detect(C))["values"]["ees"].values
 
     vec = TfidfVectorizer(max_features=30000, ngram_range=(1, 2), min_df=2, sublinear_tf=True)
     vec.fit(pd.concat([V["_text"], C["_text"]]))
@@ -301,6 +327,8 @@ def build(raw: Path, out: Path):
     sk = list(SKILLS)
     vs = V[[f"vacancy_skill_{k}" for k in sk]].values
     cs = C[[f"candidate_skill_{k}" for k in sk]].values
+    # близько 30 тис. пар: від 5 до 10 вакансій на кандидата
+    per = max(5, min(PAIRS_PER_CANDIDATE, 30000 // max(1, len(C))))
     for i in range(len(C)):
         top = np.argsort(-sim_all[i])[:40]
         same = by_role.get(C["candidate_role"].iat[i], np.array([], int))
@@ -308,9 +336,9 @@ def build(raw: Path, out: Path):
         pick = set(rng.choice(top, 4, replace=False).tolist())
         if len(same):
             pick.update(rng.choice(same, min(3, len(same)), replace=False).tolist())
-        while len(pick) < PAIRS_PER_CANDIDATE:
+        while len(pick) < per:
             pick.add(int(rng.integers(len(V))))
-        for j in list(pick)[:PAIRS_PER_CANDIDATE]:
+        for j in list(pick)[:per]:
             need = vs[j].sum()
             matched = int((vs[j] & cs[i]).sum())
             union = int((vs[j] | cs[i]).sum())
@@ -324,6 +352,9 @@ def build(raw: Path, out: Path):
                 "pair_skill_jaccard": round(matched / union, 4) if union else 0.0,
                 "pair_same_role": int(C["candidate_role"].iat[i] == V["vacancy_role"].iat[j]),
                 "pair_experience_gap": round(yrs - req, 2) if pd.notna(req) and pd.notna(yrs) else None,
+                # досвіду достатньо: комерційний досвід ≥ потрібного; з EES — комерційний + EES ≥ потрібного
+                "pair_experience_ok": int((0 if pd.isna(yrs) else yrs) >= req) if pd.notna(req) else None,
+                "pair_experience_ok_ees": int((0 if pd.isna(yrs) else yrs) + C["_ees"].iat[i] >= req) if pd.notna(req) else None,
                 "pair_salary_fit": (int(sexp <= smax * 1.1) if pd.notna(sexp) and pd.notna(smax) else None),
                 "pair_level_gap": int(V["vacancy_position_level"].iat[j]) - min(4, int((0 if pd.isna(yrs) else yrs) // 2) + 1),
                 "match_score": round(float(sim_all[i, j]), 4),
@@ -332,7 +363,22 @@ def build(raw: Path, out: Path):
     # мітка лише з текстової близькості (TF-IDF), якої немає серед ознак пари
     thr = float(P["match_score"].quantile(0.65))
     P["match_label"] = (P["match_score"] >= thr).astype(int)
-    P = P.merge(C.drop(columns=["_text", "candidate_title"]), on="candidate_id").merge(V.drop(columns=["_text", "vacancy_title"]), on="vacancy_id")
+    # як EES змінює оцінку достатності досвіду (для сторінки результатів)
+    k = P.dropna(subset=["pair_experience_ok"])
+    grp = lambda m: {"pairs": int(m.sum()), "match_rate": round(float(k.loc[m, "match_label"].mean()), 4) if m.any() else None}
+    ees_exp = {
+        "pairs_with_requirement": int(len(k)),
+        "ok_without_ees": round(float(k["pair_experience_ok"].mean()), 4),
+        "ok_with_ees": round(float(k["pair_experience_ok_ees"].mean()), 4),
+        "groups": [
+            {"name": "Досвіду достатньо без EES", **grp(k["pair_experience_ok"] == 1)},
+            {"name": "Достатньо лише завдяки EES", **grp((k["pair_experience_ok"] == 0) & (k["pair_experience_ok_ees"] == 1))},
+            {"name": "Недостатньо навіть з EES", **grp(k["pair_experience_ok_ees"] == 0)},
+        ],
+        "ees_mean": round(float(C["_ees"].mean()), 4), "ees_max": round(float(C["_ees"].max()), 4),
+        "ees_share_over_05": round(float((C["_ees"] > 0.5).mean()), 4),
+    }
+    P = P.merge(C.drop(columns=["_text", "candidate_title", "_ees"]), on="candidate_id").merge(V.drop(columns=["_text", "vacancy_title"]), on="vacancy_id")
     P = P.sample(frac=1, random_state=SEED).reset_index(drop=True)
     # match_score у таблицю не потрапляє: з нього мітка відновлюється напряму (витік цілі)
     cols = [c for c in P.columns if c not in ("match_score", "match_label")] + ["match_label"]
@@ -340,7 +386,7 @@ def build(raw: Path, out: Path):
 
     out.mkdir(parents=True, exist_ok=True)
     V.drop(columns=["_text"]).to_csv(out / "vacancies.csv", index=False)
-    C.drop(columns=["_text"]).to_csv(out / "candidates.csv", index=False)
+    C.drop(columns=["_text", "_ees"]).to_csv(out / "candidates.csv", index=False)
     P.to_csv(out / "pairs.csv", index=False)
     src = pd.concat([V["vacancy_source"].value_counts().rename("vacancy"), C["candidate_source"].value_counts().rename("resume")], axis=1).fillna(0).astype(int)
     about = {
@@ -352,6 +398,7 @@ def build(raw: Path, out: Path):
             {"name": "vacancies.csv", "rows": len(V), "cols": V.shape[1] - 1, "note": "Вакансії: рівень, зарплата, досвід, віддалено, навички"},
         ],
         "positive_share": round(float(P["match_label"].mean()), 4),
+        "ees_experience": ees_exp,
         "usd_uah": USD_UAH,
     }
     (out / "about.json").write_text(json.dumps(about, ensure_ascii=False, indent=1), encoding="utf-8")

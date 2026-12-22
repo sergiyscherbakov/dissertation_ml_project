@@ -4,3 +4,4 @@ backend/storage/
 __pycache__/
 frontend/dist-static/
 static_data/
+.deploy_manifest.json
