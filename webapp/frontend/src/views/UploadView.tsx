@@ -1,0 +1,67 @@
+import { useRef, useState } from 'react'
+import { UploadCloud, Loader2, FileSpreadsheet, AlertTriangle } from 'lucide-react'
+import { api, type Dataset } from '../api'
+
+const FORMATS = ['CSV', 'TSV', 'TXT', 'XLSX', 'XLS', 'ODS', 'JSON', 'JSONL', 'YAML', 'XML', 'HTML', 'Parquet', 'Feather', 'ORC',
+  'SQL-дамп', 'SQLite', 'NumPy', 'SPSS', 'Stata', 'SAS', 'ZIP', 'TAR', 'GZIP', 'зображення', 'будь-який текст']
+
+export default function UploadView({ onLoaded }: { onLoaded: (d: Dataset) => void }) {
+  const input = useRef<HTMLInputElement>(null)
+  const [over, setOver] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const [err, setErr] = useState<string | null>(null)
+
+  const send = async (files: File[]) => {
+    if (!files.length) return
+    setBusy(true); setErr(null); setProgress(0)
+    try {
+      const d = await api.upload(files, setProgress)
+      onLoaded(d)
+    } catch (e) {
+      setErr((e as Error).message)
+    } finally { setBusy(false) }
+  }
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Завантаження датасету</h1>
+          <p>Файл будь-якого формату і будь-якої структури. Система сама розпізнає формат, знайде таблиці, аркуші, вкладені записи
+            і покаже зміст. Далі конвеєр проведе дані через очищення, кодування ознак, розрахунок EES, побудову графу і навчання тришарової моделі.</p>
+        </div>
+      </div>
+      <div className={`drop ${over ? 'over' : ''}`}
+        onClick={() => !busy && input.current?.click()}
+        onDragOver={e => { e.preventDefault(); setOver(true) }}
+        onDragLeave={() => setOver(false)}
+        onDrop={e => { e.preventDefault(); setOver(false); send(Array.from(e.dataTransfer.files)) }}>
+        {busy ? <Loader2 size={64} className="spin" color="var(--primary)" /> : <UploadCloud size={64} color="var(--primary)" />}
+        <h2>{busy ? (progress < 1 ? `Передавання ${Math.round(progress * 100)}%` : 'Розпізнавання структури') : 'Перетягніть файли сюди'}</h2>
+        <p>{busy ? 'Читання форматів, пошук таблиць і вкладених записів' : 'або натисніть, щоб обрати. Можна кілька файлів одночасно, до 500 МБ'}</p>
+        {busy && <div className="progress" style={{ maxWidth: 420, margin: '20px auto 0' }}><i style={{ width: `${Math.max(5, progress * 100)}%` }} /></div>}
+        <div className="formats">{FORMATS.map(f => <span key={f} className="chip">{f}</span>)}</div>
+        <input ref={input} type="file" multiple hidden onChange={e => send(Array.from(e.target.files || []))} />
+      </div>
+      {err && <div className="alert err mt"><AlertTriangle size={22} /><div>{err}</div></div>}
+      <div className="grid g3 mt">
+        <div className="card">
+          <FileSpreadsheet size={28} color="var(--c1)" />
+          <h3 style={{ margin: '10px 0 6px' }}>Таблиці і бази</h3>
+          <p className="note">CSV з автоматичним визначенням роздільника, Excel з усіма аркушами, SQL-дамп з усіма таблицями, SQLite, Parquet.</p>
+        </div>
+        <div className="card">
+          <FileSpreadsheet size={28} color="var(--c4)" />
+          <h3 style={{ margin: '10px 0 6px' }}>Вкладені структури</h3>
+          <p className="note">JSON, YAML і XML показуються деревом, а списки однотипних записів автоматично розгортаються в таблиці.</p>
+        </div>
+        <div className="card">
+          <FileSpreadsheet size={28} color="var(--c3)" />
+          <h3 style={{ margin: '10px 0 6px' }}>Архіви і змішані дані</h3>
+          <p className="note">ZIP і TAR розбираються пофайлово. Текст, зображення і невідомі двійкові файли теж показуються.</p>
+        </div>
+      </div>
+    </>
+  )
+}
