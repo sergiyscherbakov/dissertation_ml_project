@@ -2,6 +2,7 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { Loader2, UserCheck, AlertTriangle, Sigma } from 'lucide-react'
 import { fmt } from '../api'
+import { useHgt, HgtExplain, HgtStatus, type HgtInput } from './HgtPanel'
 
 // Оцінка одного кандидата навченою моделлю: пари кандидат — вакансія для кожної вакансії датасету,
 // ознаки рахуються так само, як у scripts/build_jobs_dataset.py, дерева XGBoost обчислюються у браузері.
@@ -83,7 +84,7 @@ function score(m: Matcher, vcol: Record<string, number>, c: Cand, keep = true) {
     for (const r of m.roles) { put(`candidate_role_${r.key}`, role === r.key ? 1 : 0); put(`vacancy_role_${r.key}`, vrole === r.key ? 1 : 0) }
     let margin = m.base_margin
     for (const t of m.trees) margin += walk(t, x)
-    out.push({ vi: out.length, x: keep ? x : null, margin, p: 1 / (1 + Math.exp(-margin)), title: row[vcol['vacancy_title']], role: vrole, source: row[vcol['vacancy_source']],
+    out.push({ vi: out.length, x: keep ? x : null, vid: String(row[vcol['vacancy_id']]), margin, p: 1 / (1 + Math.exp(-margin)), title: row[vcol['vacancy_title']], role: vrole, source: row[vcol['vacancy_source']],
       level: vlev, smin: v('vacancy_salary_min'), smax, req, need, matched, okEes: Number.isNaN(req) ? null : yrs0 + E.value >= req, ok: Number.isNaN(req) ? null : yrs0 >= req })
   }
   out.sort((a, b) => b.p - a.p)
@@ -104,14 +105,34 @@ export default function CandidateView() {
   // оцінка перераховується автоматично при кожній зміні анкети; відкладене значення не гальмує введення
   const dc = useDeferredValue(c)
   const res = useMemo(() => (m && dc.role ? { ...score(m, vcol, dc), cand: dc } : null), [m, vcol, dc])
-  const sel = res ? res.list.find((o: any) => o.vi === selVi) || res.list[0] : null
+  // графова модель HGT: та сама анкета, рахується у Web Worker для кожної вакансії
+  const hgtIn = useMemo<HgtInput | null>(() => (res && m ? { names: m.feature_names, role: res.role, ees: res.E.value,
+    pairs: res.list.map((o: any) => ({ vi: o.vi, x: o.x, role: o.role, source: o.source, vid: o.vid })) } : null), [res, m])
+  const hgt = useHgt(hgtIn)
+  const [rank, setRank] = useState<'hgt' | 'xgb' | 'avg'>('hgt')
+  const ranked = useMemo(() => {
+    if (!res) return []
+    const hp = hgt.byVi
+    const list = res.list.map((o: any) => ({ ...o, ph: hp ? hp.get(o.vi) ?? NaN : NaN }))
+    const key = (o: any) => (!hp || rank === 'xgb' ? o.p : rank === 'hgt' ? o.ph : (o.p + o.ph) / 2)
+    return list.sort((a: any, b: any) => key(b) - key(a))
+  }, [res, hgt.byVi, rank])
+  const hgtFit = hgt.byVi ? [...hgt.byVi.values()].filter(v => v >= 0.5).length : null
+  const sel = res ? ranked.find((o: any) => o.vi === selVi) || ranked[0] : null
+  const { explain } = hgt
+  useEffect(() => { if (sel && hgt.byVi) explain(sel.vi) }, [sel?.vi, hgt.byVi]) // eslint-disable-line react-hooks/exhaustive-deps
+  const vacTitle = useMemo(() => {
+    const t = new Map<string, string>()
+    if (m) for (const row of m.vacancies.rows) t.set(String(row[vcol['vacancy_id']]), row[vcol['vacancy_title']])
+    return (vid: string) => t.get(vid) || vid
+  }, [m, vcol])
 
   if (err) return <div className="alert err"><AlertTriangle />{err}</div>
   if (!m) return <div className="empty"><Loader2 className="spin" /></div>
   const set = (k: keyof Cand, v: any) => setC(s => ({ ...s, [k]: v }))
 
   const roleLabel = (k: string) => m.roles.find(r => r.key === k)?.label || k
-  const shown = res ? res.list.filter((o: any) => !onlyRole || o.role === res.role).slice(0, 20) : []
+  const shown = res ? ranked.filter((o: any) => !onlyRole || o.role === res.role).slice(0, 20) : []
   return (
     <>
       <div className="page-head">
@@ -122,8 +143,10 @@ export default function CandidateView() {
         </div>
       </div>
       <div className="alert" style={{ marginBottom: 20 }}><AlertTriangle />
-        Оцінку виконує модель {m.model}, навчена на тих самих парах кандидат — вакансія (на тесті AUC-ROC {fmt(m.metrics.auc_roc)}, F1 {fmt(m.metrics.f1)}).
-        Графова модель HGT потребує всього графу і в браузері не виконується.</div>
+        Оцінку рахують дві навчені моделі прямо в браузері. Графова HGT: три шари уваги над графом записів, кандидатів, вакансій і значень
+        {hgt.meta ? ` (на тесті AUC-ROC ${fmt(hgt.meta.metrics.auc_roc)}, F1 ${fmt(hgt.meta.metrics.f1)})` : ''}. Таблична {m.model}: дерева рішень
+        (AUC-ROC {fmt(m.metrics.auc_roc)}, F1 {fmt(m.metrics.f1)}). Обидві навчені на тих самих парах кандидат — вакансія.</div>
+      <HgtStatus meta={hgt.meta} err={hgt.err} prog={hgt.prog} />
       <div className="grid g2">
         <div className="card">
           <div className="card-head"><div className="row"><UserCheck color="var(--c1)" /><h2>Кандидат</h2></div></div>
@@ -163,8 +186,9 @@ export default function CandidateView() {
         <div>
           {!res ? <div className="card"><p className="note">Оберіть професійну групу, позначте навички і заповніть відомі поля. Оцінка рахується автоматично. Порожні поля модель вважає невідомими.</p></div> : <>
             <div className="grid g2">
-              <div className="stat accent"><div className="label">Підходить до вакансій</div><div className="value">{fmt(res.fit)}</div><div className="sub">з {fmt(res.total)}, ймовірність від 50%</div></div>
-              <div className="stat"><div className="label">Найкращий збіг</div><div className="value">{fmt(res.list[0].p * 100, 1)}%</div><div className="sub">{res.list[0].title}</div></div>
+              <div className="stat accent"><div className="label">Підходить до вакансій</div><div className="value">{hgtFit === null ? '…' : fmt(hgtFit)}</div>
+                <div className="sub">з {fmt(res.total)} за HGT, ймовірність від 50%; за {m.model} {fmt(res.fit)}</div></div>
+              <div className="stat"><div className="label">Найкращий збіг</div><div className="value">{fmt((rank === 'xgb' || !hgt.byVi ? ranked[0].p : rank === 'hgt' ? ranked[0].ph : (ranked[0].p + ranked[0].ph) / 2) * 100, 1)}%</div><div className="sub">{ranked[0].title}</div></div>
             </div>
             <div className="card mt">
               <div className="card-head"><div className="row"><Sigma color="var(--c3)" /><h2>Показник EES</h2></div><span className="chip green">{fmt(res.E.value, 3)} року</span></div>
@@ -183,9 +207,13 @@ export default function CandidateView() {
       </div>
       {res && <div className="card mt">
         <div className="card-head"><div><h2>Найкращі вакансії для кандидата</h2>
-          <p className="note">Ймовірність відповідності за моделлю. «Досвід з EES» — комерційний досвід плюс EES проти потрібного у вакансії. Натисніть на рядок, щоб побачити, як саме порахована оцінка.</p></div>
-          <label className="row" style={{ fontWeight: 600 }}><input type="checkbox" checked={onlyRole} onChange={e => setOnlyRole(e.target.checked)} style={{ width: 20, height: 20 }} /> Лише група «{roleLabel(res.role)}»</label></div>
-        <div className="table-wrap"><table className="data"><thead><tr><th>Вакансія</th><th>Група</th><th>Рівень</th><th>Зарплата, грн</th><th>Досвід, років</th><th>Навички</th><th>Досвід з EES</th><th style={{ minWidth: 170 }}>Відповідність</th></tr></thead>
+          <p className="note">Ймовірність відповідності за графовою моделлю HGT і за {m.model}. «Досвід з EES» — комерційний досвід плюс EES проти потрібного у вакансії. Натисніть на рядок, щоб побачити, як саме порахована оцінка.</p></div>
+          <div className="row" style={{ gap: 14 }}>
+            <div className="seg" role="radiogroup" aria-label="Ранжувати за">
+              {([['hgt', 'HGT'], ['xgb', m.model], ['avg', 'Середнє']] as const).map(([k, l]) => <button key={k} role="radio" aria-checked={rank === k} className={rank === k ? 'active' : ''} onClick={() => setRank(k)}>{l}</button>)}
+            </div>
+            <label className="row" style={{ fontWeight: 600 }}><input type="checkbox" checked={onlyRole} onChange={e => setOnlyRole(e.target.checked)} style={{ width: 20, height: 20 }} /> Лише група «{roleLabel(res.role)}»</label></div></div>
+        <div className="table-wrap"><table className="data"><thead><tr><th>Вакансія</th><th>Група</th><th>Рівень</th><th>Зарплата, грн</th><th>Досвід, років</th><th>Навички</th><th>Досвід з EES</th><th style={{ minWidth: 150 }}>HGT</th><th style={{ minWidth: 150 }}>{m.model}</th></tr></thead>
           <tbody>{shown.map((o: any, i: number) => (
             <tr key={i} onClick={() => setSelVi(o.vi)} className={sel === o ? 'best' : ''} style={{ cursor: 'pointer' }}>
               <td style={{ whiteSpace: 'normal', minWidth: 220 }}>{o.title}<div className="note" style={{ fontSize: '.85rem' }}>{o.source}</div></td>
@@ -194,13 +222,19 @@ export default function CandidateView() {
               <td className="num">{Number.isNaN(o.req) ? '—' : fmt(o.req, 1)}</td>
               <td className="num">{o.need ? `${o.matched} з ${o.need}` : '—'}</td>
               <td>{o.okEes === null ? '—' : o.okEes ? <span className="chip green">{o.ok ? 'достатньо' : 'достатньо з EES'}</span> : <span className="chip red">замало</span>}</td>
-              <td><div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}><div className="bar" style={{ flex: 1, minWidth: 70 }}><i style={{ width: `${o.p * 100}%`, background: o.p >= 0.5 ? 'var(--c3)' : 'var(--c2)' }} /></div><b>{fmt(o.p * 100, 1)}%</b></div></td>
+              <td><Prob v={o.ph} /></td><td><Prob v={o.p} /></td>
             </tr>))}</tbody></table></div>
       </div>}
       <Batch m={m} vcol={vcol} roleLabel={roleLabel} onOpen={cc => { setC(cc); setSelVi(null); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
+      {res && sel && hgt.meta && hgt.byVi && <HgtExplain meta={hgt.meta} one={hgt.one && hgt.one.vi === sel.vi ? hgt.one : null} title={sel.title} vacTitle={vacTitle} roleLabel={roleLabel} />}
       {res && sel && <Explain m={m} o={sel} E={res.E} cand={res.cand} roleLabel={roleLabel} />}
     </>
   )
+}
+
+function Prob({ v }: { v: number }) {
+  if (Number.isNaN(v)) return <span className="note">…</span>
+  return <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}><div className="bar" style={{ flex: 1, minWidth: 60 }}><i style={{ width: `${v * 100}%`, background: v >= 0.5 ? 'var(--c3)' : 'var(--c2)' }} /></div><b>{fmt(v * 100, 1)}%</b></div>
 }
 
 // ───────── пояснення оцінки ─────────
@@ -270,7 +304,7 @@ function Explain({ m, o, E, cand, roleLabel }: { m: Matcher; o: any; E: any; can
   return (
     <>
       <div className="card mt">
-        <h2>Як порахована оцінка: {o.title}</h2>
+        <h2>Як порахувала {m.model}: {o.title}</h2>
         <p className="note" style={{ margin: '4px 0 14px' }}>Вакансія з {o.source}, група «{roleLabel(o.role)}». Модель {m.model}: {m.trees.length} дерев рішень,
           кожне дерево за значеннями ознак пари дає число, їх сума плюс початкове значення — це логарифм шансів, з якого виходить ймовірність.</p>
         <div className="grid g4">
@@ -426,7 +460,7 @@ function Batch({ m, vcol, roleLabel, onOpen }: { m: Matcher; vcol: Record<string
   return (
     <div className="card mt">
       <div className="card-head"><div><h2>Оцінка набору кандидатів з файлу</h2>
-        <p className="note">CSV з кандидатами в рядках. Для кожного кандидата модель рахує EES і відповідність кожній вакансії датасету.
+        <p className="note">CSV з кандидатами в рядках. Для кожного кандидата модель XGBoost рахує EES і відповідність кожній вакансії датасету (графова HGT для тисяч кандидатів у браузері рахувала б надто довго, її оцінка — у формі вище).
           Стовпці розпізнаються за назвами: група, навички (через кому), досвід, вік, освіта, англійська, стажування, проєкти, зарплата, студент.</p></div>
         <div className="row">
           <button className="btn" onClick={() => download('shablon-kandydativ.csv', TEMPLATE)}>Шаблон CSV</button>

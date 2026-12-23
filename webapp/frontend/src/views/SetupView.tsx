@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Play, Loader2, AlertTriangle, Target, Sigma, Network } from 'lucide-react'
-import { api, kindLabel, STATIC, type Dataset, type PartContent } from '../api'
+import { Play, Loader2, AlertTriangle, Target, Sigma, Network, FolderOpen } from 'lucide-react'
+import { api, fmt, kindLabel, STATIC, type Dataset, type PartContent } from '../api'
+import { isLocal } from '../local'
+
+interface FileRow { name: string; rows: number; cols: number; note?: string }
 
 export default function SetupView({ ds, partIdx, setPartIdx, onStart }: { ds: Dataset; partIdx: number; setPartIdx: (i: number) => void; onStart: (id: string) => void }) {
   const tables = ds.parts.filter(p => p.kind === 'table')
@@ -19,7 +22,14 @@ export default function SetupView({ ds, partIdx, setPartIdx, onStart }: { ds: Da
   const [eesMap, setEesMap] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const [files, setFiles] = useState<FileRow[] | null>(null)
 
+  // файли датасету: за замовчуванням — CSV з data/real (опис у about.json), власний — таблиці, прочитані з файлів
+  useEffect(() => {
+    const own = ds.parts.filter(p => p.kind === 'table').map(p => ({ name: p.name, rows: p.rows || 0, cols: p.cols || 0 }))
+    if (isLocal(ds.id)) { setFiles(own); return }
+    fetch('data/about.json', { cache: 'no-cache' }).then(r => r.json()).then(a => setFiles(a.tables?.length ? a.tables : own)).catch(() => setFiles(own))
+  }, [ds.id, ds.parts])
   useEffect(() => { api.eesRoles().then(setRoles).catch(() => setRoles([])) }, [])
   useEffect(() => {
     if (idx === undefined) return
@@ -71,6 +81,13 @@ export default function SetupView({ ds, partIdx, setPartIdx, onStart }: { ds: Da
         <div className="card">
           <div className="card-head"><div className="row"><Target color="var(--c1)" /><h2>Дані і ціль</h2></div></div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            {files && files.length > 0 && <div className="field">
+              <span className="row" style={{ gap: 8 }}><FolderOpen size={18} />Файли датасету{!isLocal(ds.id) && <code>data/real</code>}</span>
+              <div className="table-wrap"><table className="data">
+                <thead><tr><th>Файл</th><th className="num">Рядків</th><th className="num">Стовпців</th></tr></thead>
+                <tbody>{files.map(f => <tr key={f.name} title={f.note || ''}><td>{f.name}</td><td className="num">{fmt(f.rows)}</td><td className="num">{fmt(f.cols)}</td></tr>)}</tbody>
+              </table></div>
+            </div>}
             <label className="field">Таблиця
               <select className="input" value={idx} onChange={e => setPartIdx(Number(e.target.value))}>
                 {tables.map(t => <option key={t.index} value={t.index}>{t.name} ({t.rows} × {t.cols})</option>)}

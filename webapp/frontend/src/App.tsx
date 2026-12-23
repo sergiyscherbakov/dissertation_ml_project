@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Upload, Database, SlidersHorizontal, Workflow, Layers, Share2, Trophy, BookOpen, Network, Moon, Sun, Server, UserCheck, Table2, ChevronLeft, ChevronRight, LogOut, Bug } from 'lucide-react'
+import { Upload, SlidersHorizontal, Workflow, Layers, Share2, Trophy, BookOpen, Network, Moon, Sun, Server, UserCheck, Table2, ChevronLeft, ChevronRight, LogOut, Bug } from 'lucide-react'
 import { api, STATIC, type Dataset, type RunState, type Epoch, type LogLine } from './api'
 import UploadView from './views/UploadView'
-import DatasetView from './views/DatasetView'
 import SetupView from './views/SetupView'
 import PipelineView from './views/PipelineView'
 import LayersView from './views/LayersView'
@@ -13,7 +12,7 @@ import CandidateView from './views/CandidateView'
 import DataView from './views/DataView'
 import { isLocal } from './local'
 
-export type Page = 'upload' | 'dataset' | 'setup' | 'pipeline' | 'graph' | 'layers' | 'results' | 'candidate' | 'data' | 'research'
+export type Page = 'upload' | 'setup' | 'pipeline' | 'graph' | 'layers' | 'results' | 'candidate' | 'data' | 'research'
 
 export default function App() {
   const [page, setPage] = useState<Page>('upload')
@@ -44,7 +43,7 @@ export default function App() {
       setDs(d)
       setPartIdx(saved.part ?? 0)
       if (saved.run) api.runExists(saved.run).then(ok => { if (ok) setRunId(saved.run!) }).catch(() => undefined)
-      if (saved.page) setPage(saved.page)
+      if (saved.page) setPage((saved.page as string) === 'dataset' ? 'setup' : saved.page)
     }).catch(() => undefined)
   }, [])
   useEffect(() => {
@@ -84,7 +83,6 @@ export default function App() {
   const finished = run?.status === 'done'
   const steps: { id: Page; label: string; icon: React.ReactNode; enabled: boolean; done?: boolean }[] = [
     { id: 'upload', label: 'Завантаження', icon: <Upload size={20} />, enabled: true, done: !!ds },
-    { id: 'dataset', label: 'Зміст датасету', icon: <Database size={20} />, enabled: !!ds, done: !!ds && page !== 'dataset' && !!run },
     { id: 'setup', label: 'Налаштування', icon: <SlidersHorizontal size={20} />, enabled: hasTable, done: !!run },
     { id: 'pipeline', label: 'Конвеєр обробки', icon: <Workflow size={20} />, enabled: !!run, done: finished },
     { id: 'graph', label: 'Граф і зв\'язки', icon: <Share2 size={20} />, enabled: !!run?.result?.graph },
@@ -134,8 +132,7 @@ export default function App() {
         </div>
       </aside>
       <main className="main">
-        {page === 'upload' && <UploadView onLoaded={d => { setDs(d); setRun(null); setRunId(null); const t = d.parts.findIndex(p => p.kind === 'table'); setPartIdx(t >= 0 ? t : 0); setPage('dataset') }} />}
-        {page === 'dataset' && ds && <DatasetView ds={ds} partIdx={partIdx} setPartIdx={setPartIdx} onNext={trainable ? () => setPage('setup') : undefined} />}
+        {page === 'upload' && <UploadView onLoaded={d => { setDs(d); setRun(null); setRunId(null); const t = d.parts.findIndex(p => p.kind === 'table'); setPartIdx(t >= 0 ? t : 0); setPage(STATIC && isLocal(d.id) ? 'data' : 'setup') }} />}
         {page === 'setup' && ds && <SetupView ds={ds} partIdx={partIdx} setPartIdx={setPartIdx} onStart={id => { setRun(null); setRunId(id); setPage('pipeline') }} />}
         {page === 'pipeline' && run && <PipelineView run={run} onOpen={setPage} />}
         {page === 'graph' && run && <GraphView run={run} />}

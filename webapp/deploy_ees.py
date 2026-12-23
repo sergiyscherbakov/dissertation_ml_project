@@ -6,7 +6,7 @@
 Що їде на сервер
     webapp/hosting/*                 вхід за логіном і паролем, роздача файлів після входу
     webapp/frontend/dist-static/*    → app/       (збірка з VITE_STATIC=1)
-    <каталог даних>/*.json           → app/data/  (разом зі стиснутими копіями .gz)
+    <каталог даних>/*.json, *.bin    → app/data/  (разом зі стиснутими копіями .gz)
 Заливаються лише змінені файли (порівняння за розміром).
 """
 from __future__ import annotations
@@ -70,7 +70,7 @@ def main(data_dir: Path):
         if f.is_file():
             rel = f.parent.relative_to(dist).as_posix()
             plan.append((f, f"{root}/app" + ("" if rel == "." else "/" + rel), None, None))
-    for f in sorted(data_dir.glob("*.json")):
+    for f in sorted([*data_dir.glob("*.json"), *data_dir.glob("*.bin")]):
         raw = f.read_bytes()
         plan.append((f, f"{root}/app/data", None, None))
         if len(raw) > 20_000:

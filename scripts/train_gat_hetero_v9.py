@@ -55,8 +55,9 @@ ALL_SQL_SKILLS = [
     'Digital Marketing', 'SEO', 'Financial Modeling',
     'Leadership', 'Communication', 'Critical Thinking', 'Teamwork',
     'UI/UX Design', 'Figma', 'Adobe Photoshop',
+    'Docker', 'Git',   # стовпці candidate_skill_Docker і candidate_skill_Git мають власні вузли (виправлення 23.12.2026)
 ]
-NUM_SKILLS = len(ALL_SQL_SKILLS)  # 37
+NUM_SKILLS = len(ALL_SQL_SKILLS)  # 39
 
 SKILL_CATEGORIES = [
     'IT', 'Programming', 'Database', 'AI', 'Blockchain',
@@ -74,6 +75,7 @@ SKILL_TO_CAT_IDX = [
     6, 6, 5, 7, 7, 8,
     11, 10, 9, 9,
     12, 12, 12,
+    0, 1,   # Docker → IT, Git → Programming
 ]
 
 CAT_PARENT_EDGES = [
@@ -117,7 +119,7 @@ CSV_CAND_SKILLS = ['Python', 'Java', 'JavaScript', 'SQL', 'ML', 'Docker', 'Git',
 CSV_VAC_SKILLS  = ['Python', 'Java', 'JavaScript', 'SQL', 'ML', 'Docker']
 CSV_SKILL_TO_SQL_IDX = {
     'Python': 0, 'Java': 2, 'JavaScript': 1, 'SQL': 10,
-    'ML': 14, 'Docker': 4, 'Git': 25, 'React': 6,
+    'ML': 14, 'Docker': 37, 'Git': 38, 'React': 6,
 }
 ORG_TYPE_TO_COUNTRY = {
     0: [0], 1: [0, 1, 2, 3], 2: [0],
@@ -197,7 +199,8 @@ def build_hetero_graph_v9(train_df, val_df, test_df):
         proj_per_cand[ci] = float(row.get('candidate_projects_count', 0))
         tok_per_cand[ci]  = float(row.get('candidate_blockchain_verified', 0))
         vl = int(row.get('vacancy_position_level', 0))
-        vac_level_per_vac[vi] = min(vl, NUM_POSITIONS - 1)
+        # vacancy_position_level 1 Junior, 2 Middle, 3 Senior → job_position[0], [1], [2]
+        vac_level_per_vac[vi] = min(max(vl - 1, 0), NUM_POSITIONS - 1)
 
     p_feat /= np.maximum(p_cnt, 1)[:, None]
     v_feat /= np.maximum(v_cnt, 1)[:, None]
@@ -212,7 +215,7 @@ def build_hetero_graph_v9(train_df, val_df, test_df):
 
     org_feat = np.zeros((N_org, 6), dtype=np.float32)
     for k, oi in org_to_idx.items():
-        ot = int(k[0]) if len(k) > 0 else 0
+        ot = int(k[0]) - 1 if len(k) > 0 else 0   # vacancy_company_type 1 продуктова, 2 аутсорсинг, 3 сервісна → 0, 1, 2
         os = float(k[1]) if len(k) > 1 else 0.0
         org_feat[oi] = [ot/2.0, os,
                         1.0 if ot==0 else 0.0,
@@ -347,7 +350,7 @@ def build_hetero_graph_v9(train_df, val_df, test_df):
     # 8. org → country
     ol_s, ol_d = [], []
     for k, oi in org_to_idx.items():
-        ot = int(k[0]) if len(k) > 0 else 0
+        ot = int(k[0]) - 1 if len(k) > 0 else 0   # vacancy_company_type 1 продуктова, 2 аутсорсинг, 3 сервісна → 0, 1, 2
         for ci in ORG_TYPE_TO_COUNTRY.get(ot, [0]):
             ol_s.append(oi); ol_d.append(ci)
     ol_s, ol_d, _ = dedup(ol_s, ol_d)
@@ -367,7 +370,7 @@ def build_hetero_graph_v9(train_df, val_df, test_df):
     # 11. org → specialty
     osp_s, osp_d = [], []
     for k, oi in org_to_idx.items():
-        ot = int(k[0]) if len(k) > 0 else 0
+        ot = int(k[0]) - 1 if len(k) > 0 else 0   # vacancy_company_type 1 продуктова, 2 аутсорсинг, 3 сервісна → 0, 1, 2
         if ot == 0:
             for sp in [0,1,2]: osp_s.append(oi); osp_d.append(sp)
         elif ot == 2:
@@ -407,7 +410,7 @@ def build_hetero_graph_v9(train_df, val_df, test_df):
     # 16. org → product
     oprod_s, oprod_d = [], []
     for k, oi in org_to_idx.items():
-        ot = int(k[0]) if len(k) > 0 else 0
+        ot = int(k[0]) - 1 if len(k) > 0 else 0   # vacancy_company_type 1 продуктова, 2 аутсорсинг, 3 сервісна → 0, 1, 2
         if ot == 1: oprod_s.append(oi); oprod_d.append(0)
         elif ot == 0: oprod_s.append(oi); oprod_d.append(1)
     oprod_s, oprod_d, _ = dedup(oprod_s, oprod_d)

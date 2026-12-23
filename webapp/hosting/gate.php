@@ -31,7 +31,7 @@ $mtime = filemtime($file);
 $etag = '"' . dechex($mtime) . '-' . dechex(filesize($file)) . '"';
 header('ETag: ' . $etag);
 if (($_SERVER['HTTP_IF_NONE_MATCH'] ?? '') === $etag) { http_response_code(304); exit; }
-if (in_array($ext, ['json', 'js', 'css', 'html', 'svg'], true) && str_contains($_SERVER['HTTP_ACCEPT_ENCODING'] ?? '', 'gzip')) {
+if (in_array($ext, ['json', 'js', 'css', 'html', 'svg', 'bin'], true) && str_contains($_SERVER['HTTP_ACCEPT_ENCODING'] ?? '', 'gzip')) {
     $gz = $file . '.gz';
     header('Content-Encoding: gzip');
     header('Vary: Accept-Encoding');

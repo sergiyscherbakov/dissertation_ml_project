@@ -256,3 +256,52 @@ svg text { font-family: var(--font); }
 
 .pipe { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
 @media (max-width: 1400px) { .pipe { grid-template-columns: 1fr; } }
+
+/* ───── майстер презентації v9 ───── */
+.wiz { min-height: 100vh; background: var(--bg); }
+.wiz-head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 18px; padding: 12px 24px; background: var(--surface); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.wiz-steps { display: flex; gap: 4px; flex: 1; justify-content: center; flex-wrap: wrap; }
+.wiz-steps button { display: flex; align-items: center; gap: 8px; border: 0; background: transparent; color: var(--text-2); font: inherit; font-weight: 600; padding: 8px 14px; border-radius: 10px; cursor: pointer; }
+.wiz-steps button span { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--surface-2); font-size: .85rem; }
+.wiz-steps button.active { background: var(--c1); color: #fff; }
+.wiz-steps button.active span { background: rgba(255,255,255,.25); }
+.wiz-steps button.done span { background: var(--c3); color: #fff; }
+.btn.icon { padding: 8px; }
+.pair-bar { padding: 10px 24px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.pair-pick { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; max-width: 760px; }
+.wiz-body { max-width: 1180px; margin: 0 auto; padding: 24px; }
+.wiz-title { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 18px; }
+.wiz-title > span { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--c1); color: #fff; font-weight: 700; font-size: 1.2rem; }
+.wiz-title h1 { margin: 0; font-size: 1.6rem; }
+.wiz-title p { margin: 4px 0 0; color: var(--text-2); }
+.wiz-nav { margin-top: 24px; }
+.schema { width: 100%; height: auto; display: block; }
+.schema .elab { font-size: 11px; fill: var(--text-2); }
+.schema .nlab { font-size: 13px; font-weight: 700; fill: var(--text); }
+.schema .nsub { font-size: 11.5px; fill: var(--text-2); }
+.schema .nwhite { font-size: 11px; font-weight: 700; fill: #fff; }
+.arch-flow { display: flex; gap: 10px; flex-wrap: wrap; }
+.arch-step { position: relative; flex: 1 1 170px; display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
+.arch-step span { font-size: .9rem; color: var(--text-2); }
+.arch-step em { font-style: normal; font-size: .85rem; color: var(--c1); font-weight: 600; }
+.arch-step i { position: absolute; right: -10px; top: 40%; color: var(--muted); font-style: normal; }
+.cm { display: grid; grid-template-columns: auto 1fr 1fr; gap: 8px; align-items: center; max-width: 420px; }
+.cm-c { display: flex; flex-direction: column; align-items: center; padding: 16px; border-radius: 12px; font-size: 1.5rem; font-weight: 700; }
+.cm-c small { font-size: .8rem; font-weight: 600; opacity: .8; }
+.cm-c.ok { background: color-mix(in srgb, var(--c3) 18%, transparent); }
+.cm-c.bad { background: color-mix(in srgb, var(--c2) 18%, transparent); }
+.vec296 { display: flex; height: 34px; border-radius: 8px; overflow: hidden; color: #fff; font-size: .85rem; font-weight: 600; }
+.vec296 > div { display: grid; place-items: center; white-space: nowrap; overflow: hidden; }
+.why-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 56px; gap: 10px; align-items: center; margin: 6px 0; font-size: .92rem; }
+.why-row > span { overflow-wrap: anywhere; }
+.why-bar { display: grid; grid-template-columns: 1fr 1fr; height: 12px; }
+.why-bar > div { display: flex; border-left: 1px solid var(--border); }
+.why-bar > div:first-child { border-left: 0; border-right: 1px solid var(--border); }
+.why-bar i { display: block; height: 100%; border-radius: 4px; }
+.why-row b { text-align: right; }
+.chip.orange { background: color-mix(in srgb, var(--c2) 16%, transparent); color: var(--c2); }
+.chip.purple { background: color-mix(in srgb, var(--c4) 16%, transparent); color: var(--c4); }
+@media (max-width: 720px) { .wiz-head, .pair-bar, .wiz-body { padding-left: 16px; padding-right: 16px; } }
+.wiz select.input, .wiz input.input { min-width: 0; width: 100%; box-sizing: border-box; }
+.wiz table.data td.note, .wiz table.data td { white-space: normal; }
+.wiz table.data td.num { white-space: nowrap; }
