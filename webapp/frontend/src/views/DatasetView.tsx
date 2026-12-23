@@ -9,7 +9,7 @@ const ICONS: Record<string, React.ReactNode> = {
 }
 const KIND_UA: Record<string, string> = { table: 'Таблиця', tree: 'Дерево', text: 'Текст', binary: 'Двійковий', image: 'Зображення' }
 
-export default function DatasetView({ ds, partIdx, setPartIdx, onNext }: { ds: Dataset; partIdx: number; setPartIdx: (i: number) => void; onNext: () => void }) {
+export default function DatasetView({ ds, partIdx, setPartIdx, onNext }: { ds: Dataset; partIdx: number; setPartIdx: (i: number) => void; onNext?: () => void }) {
   const [content, setContent] = useState<PartContent | null>(null)
   const [tab, setTab] = useState<'rows' | 'columns' | 'corr' | 'quality'>('rows')
   const [loading, setLoading] = useState(false)
@@ -30,7 +30,7 @@ export default function DatasetView({ ds, partIdx, setPartIdx, onNext }: { ds: D
           <p>Файли {ds.files.join(', ')} ({bytes(ds.size)}). Знайдено частин {ds.parts.length}, з них таблиць {tables.length}.
             Оберіть частину ліворуч, щоб переглянути рядки, профіль стовпців, кореляції і якість даних.</p>
         </div>
-        {tables.length > 0 && <button className="btn primary big" onClick={onNext}>Налаштувати аналіз <ArrowRight size={20} /></button>}
+        {tables.length > 0 && onNext && <button className="btn primary big" onClick={onNext}>Налаштувати аналіз <ArrowRight size={20} /></button>}
       </div>
       <div className="grid" style={{ gridTemplateColumns: ds.parts.length > 1 ? 'minmax(240px, 300px) minmax(0, 1fr)' : 'minmax(0, 1fr)' }}>
         {ds.parts.length > 1 && <div className="card" style={{ padding: 16 }}>

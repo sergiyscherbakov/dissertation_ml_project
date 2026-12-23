@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Upload, Database, SlidersHorizontal, Workflow, Layers, Share2, Trophy, BookOpen, Network, Moon, Sun, Server, UserCheck, Table2 } from 'lucide-react'
+import { Upload, Database, SlidersHorizontal, Workflow, Layers, Share2, Trophy, BookOpen, Network, Moon, Sun, Server, UserCheck, Table2, ChevronLeft, ChevronRight, LogOut } from 'lucide-react'
 import { api, STATIC, type Dataset, type RunState, type Epoch, type LogLine } from './api'
 import UploadView from './views/UploadView'
 import DatasetView from './views/DatasetView'
@@ -11,6 +11,7 @@ import ResultsView from './views/ResultsView'
 import ResearchView from './views/ResearchView'
 import CandidateView from './views/CandidateView'
 import DataView from './views/DataView'
+import { isLocal } from './local'
 
 export type Page = 'upload' | 'dataset' | 'setup' | 'pipeline' | 'graph' | 'layers' | 'results' | 'candidate' | 'data' | 'research'
 
@@ -22,6 +23,8 @@ export default function App() {
   const [run, setRun] = useState<RunState | null>(null)
   const [online, setOnline] = useState<boolean | null>(null)
   const [theme, setTheme] = useState<string>(() => { try { return localStorage.getItem('theme') || '' } catch { return '' } })
+  const [collapsed, setCollapsed] = useState<boolean>(() => { try { return localStorage.getItem('sidebar') === 'collapsed' } catch { return false } })
+  useEffect(() => { try { localStorage.setItem('sidebar', collapsed ? 'collapsed' : 'open') } catch { /* сховище недоступне */ } }, [collapsed])
   const logs = useRef<LogLine[]>([])
   const epochs = useRef<Epoch[]>([])
 
@@ -74,7 +77,9 @@ export default function App() {
     return () => { stop = true }
   }, [runId])
 
-  const hasTable = !!ds?.parts.some(p => p.kind === 'table')
+  // власний датасет в онлайн-версії лише переглядається: навчання потребує сервера обробки
+  const trainable = !(STATIC && ds && isLocal(ds.id))
+  const hasTable = !!ds?.parts.some(p => p.kind === 'table') && trainable
   const supervised = !!run?.target
   const finished = run?.status === 'done'
   const steps: { id: Page; label: string; icon: React.ReactNode; enabled: boolean; done?: boolean }[] = [
@@ -89,43 +94,47 @@ export default function App() {
   ]
 
   return (
-    <div className="app">
+    <div className={`app ${collapsed ? 'collapsed' : ''}`}>
       <aside className="sidebar">
+        <button className="collapse-btn" onClick={() => setCollapsed(!collapsed)} aria-expanded={!collapsed}
+          aria-label={collapsed ? 'Розгорнути меню' : 'Згорнути меню'} title={collapsed ? 'Розгорнути меню' : 'Згорнути меню'}>
+          {collapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
+        </button>
         <div className="brand">
           <div className="brand-logo"><Network size={26} /></div>
-          <div><b>Аналіз датасетів</b><span>Гетерогенна графова модель</span></div>
+          <div className="brand-text"><b>Аналіз датасетів</b><span>Гетерогенна графова модель</span></div>
         </div>
         <nav className="nav">
           <div className="nav-label">Процес</div>
           {steps.map((s, i) => (
-            <button key={s.id} disabled={!s.enabled} className={`${page === s.id ? 'active' : ''} ${s.done ? 'done' : ''}`} onClick={() => setPage(s.id)}>
-              <span className="num">{i + 1}</span>{s.icon}<span>{s.label}</span>
+            <button key={s.id} disabled={!s.enabled} title={s.label} className={`${page === s.id ? 'active' : ''} ${s.done ? 'done' : ''}`} onClick={() => setPage(s.id)}>
+              <span className="num">{i + 1}</span>{s.icon}<span className="lbl">{s.label}</span>
             </button>
           ))}
           <div className="nav-label" style={{ marginTop: 14 }}>Дані</div>
-          <button className={page === 'data' ? 'active' : ''} onClick={() => setPage('data')}>
-            <span className="num"><Table2 size={15} /></span><span>Перегляд даних</span>
+          <button title="Перегляд даних" className={page === 'data' ? 'active' : ''} onClick={() => setPage('data')}>
+            <span className="num"><Table2 size={15} /></span><span className="lbl">Перегляд даних</span>
           </button>
           <div className="nav-label" style={{ marginTop: 14 }}>Дисертація</div>
-          <button className={page === 'research' ? 'active' : ''} onClick={() => setPage('research')}>
-            <span className="num"><BookOpen size={15} /></span><span>Модель v9</span>
+          <button title="Модель v9" className={page === 'research' ? 'active' : ''} onClick={() => setPage('research')}>
+            <span className="num"><BookOpen size={15} /></span><span className="lbl">Модель v9</span>
           </button>
         </nav>
         <div className="side-foot">
-          {STATIC ? <a className="btn" href="logout.php">Вийти</a> : <div className="row">
+          {STATIC ? <a className="btn" href="logout.php" title="Вийти"><LogOut size={18} /><span className="lbl">Вийти</span></a> : <div className="row server-row">
             <Server size={16} />
-            <span>Сервер</span>
+            <span className="lbl">Сервер</span>
             <span className={`chip ${online ? 'green' : online === false ? 'red' : ''}`}>{online ? 'працює' : online === false ? 'недоступний' : 'перевірка'}</span>
           </div>}
-          {ds && <div>Файлів {ds.files.length}, частин {ds.parts.length}</div>}
-          <button className="btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}{theme === 'dark' ? 'Світла тема' : 'Темна тема'}
+          {ds && <div className="lbl">Файлів {ds.files.length}, частин {ds.parts.length}</div>}
+          <button className="btn" title={theme === 'dark' ? 'Світла тема' : 'Темна тема'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}<span className="lbl">{theme === 'dark' ? 'Світла тема' : 'Темна тема'}</span>
           </button>
         </div>
       </aside>
       <main className="main">
         {page === 'upload' && <UploadView onLoaded={d => { setDs(d); setRun(null); setRunId(null); const t = d.parts.findIndex(p => p.kind === 'table'); setPartIdx(t >= 0 ? t : 0); setPage('dataset') }} />}
-        {page === 'dataset' && ds && <DatasetView ds={ds} partIdx={partIdx} setPartIdx={setPartIdx} onNext={() => setPage('setup')} />}
+        {page === 'dataset' && ds && <DatasetView ds={ds} partIdx={partIdx} setPartIdx={setPartIdx} onNext={trainable ? () => setPage('setup') : undefined} />}
         {page === 'setup' && ds && <SetupView ds={ds} partIdx={partIdx} setPartIdx={setPartIdx} onStart={id => { setRun(null); setRunId(id); setPage('pipeline') }} />}
         {page === 'pipeline' && run && <PipelineView run={run} onOpen={setPage} />}
         {page === 'graph' && run && <GraphView run={run} />}

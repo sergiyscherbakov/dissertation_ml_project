@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars */
+import { isLocal, loadLocal, localDataset, localPart, localRows } from './local'
 export type Kind = 'table' | 'tree' | 'text' | 'binary' | 'image'
 
 export interface PartSummary {
@@ -96,7 +97,6 @@ const staticApi = {
   health: () => Promise.resolve({ ok: true }),
   demo: () => sj('dataset.json') as Promise<Dataset>,
   dataset: (_id: string) => sj('dataset.json') as Promise<Dataset>,
-  upload: (_files: File[], _onProgress?: (p: number) => void): Promise<Dataset> => Promise.reject(new Error('У онлайн-версії працює підготовлений датасет')),
   part: (_ds: string, i: number) => sj(`part-${i}.json`) as Promise<PartContent>,
   rows: (_ds: string, i: number, p: { offset: number; limit: number; sort?: string; desc?: boolean; q?: string }) => sj(`rows-${i}.json`).then((all: Rows) => sortRows(all, p)),
   config: () => sj('config.json'),
@@ -109,7 +109,7 @@ const staticApi = {
 }
 
 const serverApi = {
-  demo: () => Promise.reject(new Error('Підготовлений датасет доступний лише в онлайн-версії')) as Promise<Dataset>,
+  demo: () => fetch('/api/datasets/demo', { method: 'POST' }).then(j<Dataset>),
   dataset: (id: string) => fetch(`/api/datasets/${id}`).then(j<Dataset>),
   config: () => Promise.resolve(null as any),
   runExists: (id: string) => fetch(`/api/runs/${id}`).then(r => r.ok),
@@ -144,7 +144,16 @@ const serverApi = {
   research: () => fetch('/api/research').then(j<any>),
 }
 
-export const api = STATIC ? staticApi : serverApi
+const base = STATIC ? staticApi : serverApi
+
+// Власний датасет в онлайн-версії читається в браузері, запити до нього не йдуть на сервер
+export const api = {
+  ...base,
+  dataset: (id: string) => (isLocal(id) ? localDataset(id) : base.dataset(id)),
+  part: (ds: string, i: number) => (isLocal(ds) ? localPart(ds, i) : base.part(ds, i)),
+  rows: (ds: string, i: number, p: { offset: number; limit: number; sort?: string; desc?: boolean; q?: string }) => (isLocal(ds) ? localRows(ds, i, p) : base.rows(ds, i, p)),
+  upload: (files: File[], onProgress?: (p: number) => void) => (STATIC ? loadLocal(files, onProgress) : serverApi.upload(files, onProgress)),
+}
 
 export const fmt = (v: any, d = 4): string => {
   if (v === null || v === undefined || v === '') return '—'

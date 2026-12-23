@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { Loader2, UserCheck, AlertTriangle, Sigma } from 'lucide-react'
 import { fmt } from '../api'
 
@@ -83,7 +83,7 @@ function score(m: Matcher, vcol: Record<string, number>, c: Cand, keep = true) {
     for (const r of m.roles) { put(`candidate_role_${r.key}`, role === r.key ? 1 : 0); put(`vacancy_role_${r.key}`, vrole === r.key ? 1 : 0) }
     let margin = m.base_margin
     for (const t of m.trees) margin += walk(t, x)
-    out.push({ x: keep ? x : null, margin, p: 1 / (1 + Math.exp(-margin)), title: row[vcol['vacancy_title']], role: vrole, source: row[vcol['vacancy_source']],
+    out.push({ vi: out.length, x: keep ? x : null, margin, p: 1 / (1 + Math.exp(-margin)), title: row[vcol['vacancy_title']], role: vrole, source: row[vcol['vacancy_source']],
       level: vlev, smin: v('vacancy_salary_min'), smax, req, need, matched, okEes: Number.isNaN(req) ? null : yrs0 + E.value >= req, ok: Number.isNaN(req) ? null : yrs0 >= req })
   }
   out.sort((a, b) => b.p - a.p)
@@ -94,24 +94,21 @@ export default function CandidateView() {
   const [m, setM] = useState<Matcher | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [c, setC] = useState<Cand>(EMPTY)
-  const [res, setRes] = useState<any>(null)
   const [onlyRole, setOnlyRole] = useState(false)
-  const [sel, setSel] = useState<any>(null)
+  const [selVi, setSelVi] = useState<number | null>(null)
   useEffect(() => {
     fetch('data/matcher.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('Модель для оцінки кандидата доступна в онлайн-версії'); return r.json() })
       .then(setM).catch(e => setErr(e.message))
   }, [])
   const vcol = useMemo(() => Object.fromEntries((m?.vacancies.columns || []).map((k, i) => [k, i])), [m])
+  // оцінка перераховується автоматично при кожній зміні анкети; відкладене значення не гальмує введення
+  const dc = useDeferredValue(c)
+  const res = useMemo(() => (m && dc.role ? { ...score(m, vcol, dc), cand: dc } : null), [m, vcol, dc])
+  const sel = res ? res.list.find((o: any) => o.vi === selVi) || res.list[0] : null
 
   if (err) return <div className="alert err"><AlertTriangle />{err}</div>
   if (!m) return <div className="empty"><Loader2 className="spin" /></div>
   const set = (k: keyof Cand, v: any) => setC(s => ({ ...s, [k]: v }))
-
-  const evaluate = (cc: Cand = c) => {
-    const r = score(m, vcol, cc)
-    setRes({ ...r, cand: { ...cc } })
-    setSel(r.list[0])
-  }
 
   const roleLabel = (k: string) => m.roles.find(r => r.key === k)?.label || k
   const shown = res ? res.list.filter((o: any) => !onlyRole || o.role === res.role).slice(0, 20) : []
@@ -159,12 +156,12 @@ export default function CandidateView() {
             </div>
           </div>
           <div className="row" style={{ marginTop: 20 }}>
-            <button className="btn primary big" disabled={!c.role} onClick={() => evaluate()}><UserCheck size={20} /> Оцінити кандидата</button>
-            <button className="btn" onClick={() => { setC(EMPTY); setRes(null) }}>Очистити</button>
+            <button className="btn" onClick={() => { setC(EMPTY); setSelVi(null) }}>Очистити</button>
+            <span className="note">{c.role ? 'Оцінка оновлюється одразу після зміни будь-якого поля' : "Оцінка з'явиться після вибору професійної групи"}</span>
           </div>
         </div>
         <div>
-          {!res ? <div className="card"><p className="note">Оберіть професійну групу, позначте навички і заповніть відомі поля. Порожні поля модель вважає невідомими.</p></div> : <>
+          {!res ? <div className="card"><p className="note">Оберіть професійну групу, позначте навички і заповніть відомі поля. Оцінка рахується автоматично. Порожні поля модель вважає невідомими.</p></div> : <>
             <div className="grid g2">
               <div className="stat accent"><div className="label">Підходить до вакансій</div><div className="value">{fmt(res.fit)}</div><div className="sub">з {fmt(res.total)}, ймовірність від 50%</div></div>
               <div className="stat"><div className="label">Найкращий збіг</div><div className="value">{fmt(res.list[0].p * 100, 1)}%</div><div className="sub">{res.list[0].title}</div></div>
@@ -190,7 +187,7 @@ export default function CandidateView() {
           <label className="row" style={{ fontWeight: 600 }}><input type="checkbox" checked={onlyRole} onChange={e => setOnlyRole(e.target.checked)} style={{ width: 20, height: 20 }} /> Лише група «{roleLabel(res.role)}»</label></div>
         <div className="table-wrap"><table className="data"><thead><tr><th>Вакансія</th><th>Група</th><th>Рівень</th><th>Зарплата, грн</th><th>Досвід, років</th><th>Навички</th><th>Досвід з EES</th><th style={{ minWidth: 170 }}>Відповідність</th></tr></thead>
           <tbody>{shown.map((o: any, i: number) => (
-            <tr key={i} onClick={() => setSel(o)} className={sel === o ? 'best' : ''} style={{ cursor: 'pointer' }}>
+            <tr key={i} onClick={() => setSelVi(o.vi)} className={sel === o ? 'best' : ''} style={{ cursor: 'pointer' }}>
               <td style={{ whiteSpace: 'normal', minWidth: 220 }}>{o.title}<div className="note" style={{ fontSize: '.85rem' }}>{o.source}</div></td>
               <td style={{ whiteSpace: 'normal' }}>{roleLabel(o.role)}</td><td>{LEVEL[o.level] || '—'}</td>
               <td className="num">{Number.isNaN(o.smax) ? '—' : Number.isNaN(o.smin) ? `до ${fmt(Math.round(o.smax))}` : `${fmt(Math.round(o.smin))} – ${fmt(Math.round(o.smax))}`}</td>
@@ -200,7 +197,7 @@ export default function CandidateView() {
               <td><div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}><div className="bar" style={{ flex: 1, minWidth: 70 }}><i style={{ width: `${o.p * 100}%`, background: o.p >= 0.5 ? 'var(--c3)' : 'var(--c2)' }} /></div><b>{fmt(o.p * 100, 1)}%</b></div></td>
             </tr>))}</tbody></table></div>
       </div>}
-      <Batch m={m} vcol={vcol} roleLabel={roleLabel} onOpen={cc => { setC(cc); evaluate(cc); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
+      <Batch m={m} vcol={vcol} roleLabel={roleLabel} onOpen={cc => { setC(cc); setSelVi(null); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
       {res && sel && <Explain m={m} o={sel} E={res.E} cand={res.cand} roleLabel={roleLabel} />}
     </>
   )

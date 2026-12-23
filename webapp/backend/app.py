@@ -76,6 +76,10 @@ async def upload(files: list[UploadFile] = File(...)):
         parts += read_any(f.filename or "file", raw)
     if not parts:
         raise HTTPException(422, "У файлах не знайдено даних")
+    return _register(parts, names, total, t0)
+
+
+def _register(parts: list[Part], names: list[str], total: int, t0: float) -> dict:
     ds_id = uuid.uuid4().hex[:12]
     DATASETS[ds_id] = {"id": ds_id, "files": names, "size": total, "parts": parts, "profiles": {},
                        "created": time.time()}
@@ -84,6 +88,28 @@ async def upload(files: list[UploadFile] = File(...)):
         kinds[p.kind] = kinds.get(p.kind, 0) + 1
     return {"id": ds_id, "files": names, "size": total, "read_time": round(time.time() - t0, 2),
             "kinds": kinds, "parts": [_part_summary(i, p) for i, p in enumerate(parts)]}
+
+
+DEMO_DIR = PROJECT / "data" / "real"
+
+
+@app.post("/api/datasets/demo")
+def demo_dataset():
+    """Датасет за замовчуванням: вакансії, резюме і пари з data/real."""
+    t0 = time.time()
+    parts: list[Part] = []
+    names, total = [], 0
+    for name in ("pairs.csv", "candidates.csv", "vacancies.csv"):
+        f = DEMO_DIR / name
+        if not f.exists():
+            continue
+        raw = f.read_bytes()
+        total += len(raw)
+        names.append(name)
+        parts += read_any(name, raw)
+    if not parts:
+        raise HTTPException(404, "Датасет за замовчуванням не знайдено в data/real")
+    return _register(parts, names, total, t0)
 
 
 @app.get("/api/datasets/{ds_id}")
