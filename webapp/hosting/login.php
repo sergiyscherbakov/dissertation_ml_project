@@ -42,9 +42,13 @@ input{display:block;width:100%;margin-top:6px;padding:12px 14px;font:inherit;col
 input:focus{outline:2px solid var(--primary);outline-offset:1px}
 button{width:100%;padding:13px;font:inherit;font-weight:700;color:#fff;background:var(--primary);border:0;border-radius:10px;cursor:pointer;margin-top:6px}
 .err{color:var(--err);font-weight:600;margin:-6px 0 14px}
+.wrap{width:100%;max-width:420px}
+.bug{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;padding:11px;border:1px solid var(--border);border-radius:10px;color:var(--text);background:var(--card);text-decoration:none;font-weight:600}
+.bug:hover{border-color:var(--primary);color:var(--primary)}
 </style>
 </head>
 <body>
+<div class="wrap">
 <form class="card" method="post" autocomplete="on">
   <h1>Аналіз датасетів</h1>
   <p>Гетерогенна графова модель і показник EES. Увійдіть, щоб продовжити.</p>
@@ -53,5 +57,7 @@ button{width:100%;padding:13px;font:inherit;font-weight:700;color:#fff;backgroun
   <label>Пароль<input name="password" type="password" required autocomplete="current-password"></label>
   <button type="submit">Увійти</button>
 </form>
+<a class="bug" href="/report-bug.php?from=<?= rawurlencode('https://' . ($_SERVER['HTTP_HOST'] ?? 'ees.yamayu.com.ua') . '/login.php') ?>">🐞 Повідомити про баг</a>
+</div>
 </body>
 </html>

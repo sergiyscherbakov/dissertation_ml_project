@@ -4,7 +4,7 @@ DirectoryIndex gate.php
 RewriteEngine On
 RewriteCond %{HTTPS} off
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
-RewriteRule ^(login\.php|logout\.php)$ - [L]
+RewriteRule ^(login\.php|logout\.php|report-bug\.php)$ - [L]
 RewriteRule ^ gate.php [L]
 </IfModule>
 <FilesMatch "^(auth\.php)$">

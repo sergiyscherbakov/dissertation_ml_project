@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Upload, Database, SlidersHorizontal, Workflow, Layers, Share2, Trophy, BookOpen, Network, Moon, Sun, Server, UserCheck, Table2, ChevronLeft, ChevronRight, LogOut } from 'lucide-react'
+import { Upload, Database, SlidersHorizontal, Workflow, Layers, Share2, Trophy, BookOpen, Network, Moon, Sun, Server, UserCheck, Table2, ChevronLeft, ChevronRight, LogOut, Bug } from 'lucide-react'
 import { api, STATIC, type Dataset, type RunState, type Epoch, type LogLine } from './api'
 import UploadView from './views/UploadView'
 import DatasetView from './views/DatasetView'
@@ -126,6 +126,7 @@ export default function App() {
             <span className="lbl">Сервер</span>
             <span className={`chip ${online ? 'green' : online === false ? 'red' : ''}`}>{online ? 'працює' : online === false ? 'недоступний' : 'перевірка'}</span>
           </div>}
+          {STATIC && <a className="btn" title="Повідомити про баг" href={`/report-bug.php?from=${encodeURIComponent(location.href)}`}><Bug size={18} /><span className="lbl">Повідомити про баг</span></a>}
           {ds && <div className="lbl">Файлів {ds.files.length}, частин {ds.parts.length}</div>}
           <button className="btn" title={theme === 'dark' ? 'Світла тема' : 'Темна тема'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}<span className="lbl">{theme === 'dark' ? 'Світла тема' : 'Темна тема'}</span>
