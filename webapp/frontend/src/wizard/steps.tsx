@@ -5,6 +5,7 @@ import { fmt } from '../api'
 import { COLUMNS, ROLE, NODE_UA, NODE_INFO, NODE_FEATS, DISSERTATION, SKILL_TO_CAT, CAT_PARENT, CAT_ROOTS, SPEC_COVERS, type Role } from './columns'
 import { eesOf, nodeName, nodeType, relName, score, zPerson, zVacancy, type Cand } from './v9'
 import type { Ctx } from './Wizard'
+import { LabelRuleCard, TrainingProcedure } from './method'
 
 const ROLE_CHIP: Record<Role, string> = { key: '', person: 'blue', vacancy: 'orange', edge: 'purple', label: 'green' }
 const TYPE_COLOR: Record<string, string> = {
@@ -20,7 +21,7 @@ const fwd = (r: string) => FWD[r] || r
 const n2 = (v: number, d = 2) => fmt(Math.round(v * 10 ** d) / 10 ** d)
 const fx = (v: number, d: number) => v.toFixed(d).replace('.', ',')
 
-function Head({ n, title, sub }: { n: number; title: string; sub: string }) {
+export function Head({ n, title, sub }: { n: number; title: string; sub: string }) {
   return <div className="wiz-title"><span>{n}</span><div><h1>{title}</h1><p>{sub}</p></div></div>
 }
 
@@ -49,7 +50,7 @@ export function StepInput(c: Ctx) {
   const s = m.split ?? { train: 7000, val: 1500, test: 1500, pos_share: 0.525 }
   return (
     <>
-      <Head n={1} title="Вхідні дані" sub="Пари кандидата і вакансії з міткою відповідності та ознаки кандидатів із записів блокчейн-системи TEBI." />
+      <Head n={2} title="Дані" sub="Синтетичний датасет за схемою бази даних skillsdb_20 (освіта, навички, досвід, записи блокчейн-системи TEBI): пари кандидата і вакансії з міткою відповідності." />
       <div className="grid g4">
         <div className="stat"><div className="label">train.csv</div><div className="value">{fmt(s.train)}</div><div className="sub">пар × 42 стовпці</div></div>
         <div className="stat"><div className="label">validation.csv</div><div className="value">{fmt(s.val)}</div><div className="sub">пар × 42 стовпці</div></div>
@@ -67,6 +68,7 @@ export function StepInput(c: Ctx) {
             <td style={{ whiteSpace: 'normal', minWidth: 200 }}>{x.ua}</td><td><span className={`chip ${ROLE_CHIP[x.role]}`}>{ROLE[x.role]}</span></td>
             <td style={{ whiteSpace: 'normal', minWidth: 220 }} className="note">{x.how}</td><td className="num">{cellValue(c, x.name)}</td></tr>)}</tbody></table></div>
       </div>
+      <LabelRuleCard {...c} />
       <EesCard m={m} cand={c.cand} title={`Метрика EES кандидата ${m.candidates[c.pair[0]]}`} />
     </>
   )
@@ -156,7 +158,7 @@ export function StepGraph(c: Ctx) {
   const onNode = (t: string) => sel?.k === 'node' ? sel.id === t : sel?.k === 'edge' && fwd.some(e => e.rel === sel.id && (e.src === t || e.dst === t))
   return (
     <>
-      <Head n={2} title="Гетерогенний граф" sub={`${fmt(sch.total_nodes)} вузлів ${sch.nodes.length} типів, ${fmt(sch.total_edges)} ребер ${sch.edges.length} типів. Граф статичний, тестові пари входять у граф без міток.`} />
+      <Head n={3} title="Гетерогенний граф" sub={`${fmt(sch.total_nodes)} вузлів ${sch.nodes.length} типів, ${fmt(sch.total_edges)} ребер ${sch.edges.length} типів. Граф статичний, тестові пари входять у граф без міток.`} />
       <div className="card">
         <h2>Схема типів вузлів і ребер</h2>
         <p className="note">Наведення курсору миші на тип вузла або ребро підсвічує зв'язки, натискання відкриває опис під схемою.
@@ -334,9 +336,19 @@ export function StepModel(c: Ctx) {
   const pInc = res.att[0].map((a, i) => ({ et: a.et, node: a.node, w: res.att.map(l => l[i].w) }))
   return (
     <>
-      <Head n={3} title="Модель Schema GNN v9" sub={`${fmt(m.n_params)} параметрів. Три шари HGTConv передають повідомлення між вузлами з окремою увагою для кожного типу ребра.`} />
+      <Head n={4} title="Модель Schema GNN v9" sub={`${fmt(m.n_params)} параметрів. Три шари HGTConv передають повідомлення між вузлами з окремою увагою для кожного типу ребра.`} />
       <div className="arch-flow">
         {blocks.map((b, i) => <div key={b.t} className="arch-step"><b>{b.t}</b><span>{b.d}</span>{b.p ? <em>{fmt(Math.round(b.p))} пар.</em> : null}{i < blocks.length - 1 && <i>→</i>}</div>)}
+      </div>
+      <div className="card mt"><h2>Як модель обчислює вектори</h2>
+        <p className="note">τ(i) — тип вузла i, r — тип ребра j → i, d = 32 — розмір однієї голови уваги, l = 1, 2, 3 — номер шару.</p>
+        <div className="formula mt">1) вхід: h⁰ᵢ = GELU(LayerNorm(W_τ(i) xᵢ + b)); для навичок h⁰ᵢ — навчальний вектор Embedding</div>
+        <div className="formula mt">2) запит і ключ: qᵢ = Q_τ(i) hᵢ, kⱼ = K_τ(j) hⱼ; увага αᵢⱼ = softmaxⱼ( (qᵢ · W_r^att kⱼ) · μ_r / √d ) за всіма вхідними ребрами вузла i</div>
+        <div className="formula mt">3) повідомлення: mᵢⱼ = W_r^msg V_τ(j) hⱼ; агрегація: ĥᵢ = A_τ(i) GELU( Σⱼ αᵢⱼ mᵢⱼ ), 4 голови склеюються в 128 чисел</div>
+        <div className="formula mt">4) пропуск HGTConv: oᵢ = s·ĥᵢ + (1 − s)·hᵢ, s = sigmoid(навчений параметр типу вузла)</div>
+        <div className="formula mt">5) після шару: hᵢ^(l+1) = GELU(LayerNorm(oᵢ + hᵢ^(l))), на шарах 1 і 2 ще dropout 0,5 під час навчання</div>
+        <div className="formula mt">6) класифікатор: z = [h_person; h_vacancy; x_person; x_vacancy] (128 + 128 + 32 + 8 = 296) → Linear 256, LayerNorm, GELU, Dropout 0,5 → Linear 64, GELU, Dropout 0,25 → Linear 1; p = σ(логіт)</div>
+        <p className="note mt">Для кожного з 31 типу ребер свої матриці W_r^att, W_r^msg і пріоритет μ_r, для кожного з 10 типів вузлів свої Q, K, V, A. Тому повідомлення «навичка → кандидат» і «організація → кандидат» обробляються різними параметрами.</p>
       </div>
       <AttentionFlow title={`Увага на ребрах вузла person ${m.candidates[pair[0]]}`} items={pInc} m={m} target="person" />
       <AttentionFlow title={`Увага на ребрах вузла vacancy ${m.vacancies[pair[1]]}`} items={vInc} m={m} target="vacancy" />
@@ -379,7 +391,8 @@ function AttentionFlow({ title, items, m, target }: { title: string; items: { et
 
 // ═════════════════════ 4. Навчання ═════════════════════
 
-export function StepTraining({ m }: Ctx) {
+export function StepTraining(c: Ctx) {
+  const { m } = c
   const d = DISSERTATION.table48
   const te = m.pairs.filter(p => p[4] === 2)
   const cm = { tp: 0, fp: 0, fn: 0, tn: 0 }
@@ -387,8 +400,9 @@ export function StepTraining({ m }: Ctx) {
   const rowsM: [string, string, number][] = [['AUC-ROC', 'auc_roc', d.auc_roc], ['F1', 'f1', d.f1], ['Accuracy', 'accuracy', d.accuracy], ['Precision', 'precision', d.precision], ['Recall', 'recall', d.recall]]
   return (
     <>
-      <Head n={4} title="Навчання і якість" sub={`7 000 навчальних, 1 500 валідаційних і 1 500 тестових пар. AdamW, OneCycleLR, BCE зі згладжуванням міток, ${m.max_epochs || 200} епох; для тесту береться контрольна точка з найкращим валідаційним AUC-ROC.`} />
-      <div className="grid g2">
+      <Head n={5} title="Навчання і якість" sub={`7 000 навчальних, 1 500 валідаційних і 1 500 тестових пар. AdamW, OneCycleLR, BCE зі згладжуванням міток, ${m.max_epochs || 200} епох; для тесту береться контрольна точка з найкращим валідаційним AUC-ROC.`} />
+      <TrainingProcedure {...c} />
+      <div className="grid g2 mt">
         <div className="card"><h2>Метрики на тестовій вибірці</h2>
           <div className="table-wrap"><table className="data"><thead><tr><th>Метрика</th><th>Дисертація</th><th>Модель застосунку</th></tr></thead>
             <tbody>{rowsM.map(([l, k, v]) => <tr key={k}><td>{l}</td><td className="num">{n2(v, 4)}</td><td className="num"><b>{n2(m.test[k], 4)}</b></td></tr>)}
@@ -472,7 +486,7 @@ export function StepOutput(c: Ctx) {
       <b style={{ color: Math.abs(d) < 5e-4 ? 'var(--muted)' : d > 0 ? 'var(--c3)' : 'var(--c2)' }}>{Math.abs(d) < 5e-4 ? '0,0' : `${d > 0 ? '+' : '−'}${n2(Math.abs(d) * 100, 1)}`}</b></div>)
   return (
     <>
-      <Head n={5} title="Вихід моделі" sub="Класифікатор об'єднує вектори вузлів після трьох шарів з вихідними ознаками і дає ймовірність відповідності." />
+      <Head n={6} title="Вихід моделі" sub="Класифікатор об'єднує вектори вузлів після трьох шарів з вихідними ознаками і дає ймовірність відповідності." />
       <div className="card">
         <div className="vec296">
           <div style={{ flex: 128, background: 'var(--c1)' }}>person після HGT · 128</div>

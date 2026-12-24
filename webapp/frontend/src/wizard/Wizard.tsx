@@ -4,16 +4,17 @@ import { ChevronLeft, ChevronRight, Loader2, AlertTriangle, LogOut, Bug, Moon, S
 import { fmt } from '../api'
 import { candOf, score, type Cand, type V9 } from './v9'
 import { StepInput, StepGraph, StepModel, StepTraining, StepOutput } from './steps'
+import { StepMethod } from './method'
 
-// Майстер презентації Schema GNN v9 (підрозділ 4.1 дисертації): вхід → граф → модель → навчання → вихід.
+// Майстер презентації Schema GNN v9 (підрозділ 4.1 дисертації): метод → дані → граф → модель → навчання → вихід.
 // Одна вибрана пара кандидат — вакансія проходить через усі кроки.
 
-const STEPS = ['Вхід', 'Граф', 'Модель', 'Навчання', 'Вихід']
+const STEPS = ['Метод', 'Дані', 'Граф', 'Модель', 'Навчання', 'Вихід']
 
 export default function Wizard() {
   const [m, setM] = useState<V9 | null>(null)
   const [err, setErr] = useState<string | null>(null)
-  const [step, setStep] = useState(() => { try { return Number(sessionStorage.getItem('wstep')) || 0 } catch { return 0 } })
+  const [step, setStep] = useState(() => { try { return Number(sessionStorage.getItem('wstep6')) || 0 } catch { return 0 } })
   const [pi, setPi] = useState<number | null>(null)
   const [edit, setEdit] = useState<Cand | null>(null)
   const [theme, setTheme] = useState<string>(() => { try { return localStorage.getItem('theme') || '' } catch { return '' } })
@@ -21,7 +22,7 @@ export default function Wizard() {
     if (theme) document.documentElement.setAttribute('data-theme', theme); else document.documentElement.removeAttribute('data-theme')
     try { localStorage.setItem('theme', theme) } catch { /* сховище недоступне */ }
   }, [theme])
-  useEffect(() => { try { sessionStorage.setItem('wstep', String(step)) } catch { /* сховище недоступне */ } window.scrollTo({ top: 0 }) }, [step])
+  useEffect(() => { try { sessionStorage.setItem('wstep6', String(step)) } catch { /* сховище недоступне */ } window.scrollTo({ top: 0 }) }, [step])
   useEffect(() => {
     fetch('data/v9.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('Не вдалося завантажити модель'); return r.json() })
       .then((d: V9) => {
@@ -39,7 +40,7 @@ export default function Wizard() {
 
   if (err) return <div className="main"><div className="alert err"><AlertTriangle />{err}</div></div>
   if (!m || !pair || !cand || !res) return <div className="main"><div className="empty"><Loader2 className="spin" /></div></div>
-  const ctx = { m, pi: pi!, pair, cand, base: base!, res, edited: !!edit, setEdit, setPi: (i: number) => { setPi(i); setEdit(null) } }
+  const ctx = { m, pi: pi!, pair, cand, base: base!, res, edited: !!edit, setEdit, setPi: (i: number) => { setPi(i); setEdit(null) }, go: setStep }
   return (
     <div className="wiz">
       <header className="wiz-head">
@@ -56,11 +57,12 @@ export default function Wizard() {
       </header>
       <PairBar {...ctx} />
       <main className="wiz-body">
-        {step === 0 && <StepInput {...ctx} />}
-        {step === 1 && <StepGraph {...ctx} />}
-        {step === 2 && <StepModel {...ctx} />}
-        {step === 3 && <StepTraining {...ctx} />}
-        {step === 4 && <StepOutput {...ctx} />}
+        {step === 0 && <StepMethod {...ctx} />}
+        {step === 1 && <StepInput {...ctx} />}
+        {step === 2 && <StepGraph {...ctx} />}
+        {step === 3 && <StepModel {...ctx} />}
+        {step === 4 && <StepTraining {...ctx} />}
+        {step === 5 && <StepOutput {...ctx} />}
         <div className="row wiz-nav">
           <button className="btn" disabled={step === 0} onClick={() => setStep(step - 1)}><ChevronLeft size={18} /> {step > 0 ? STEPS[step - 1] : 'Назад'}</button>
           <span className="spacer" />
@@ -72,7 +74,7 @@ export default function Wizard() {
 }
 
 export type Ctx = { m: V9; pi: number; pair: [number, number, number, number, number]; cand: Cand; base: Cand; res: ReturnType<typeof score>; edited: boolean
-  setEdit: (c: Cand | null) => void; setPi: (i: number) => void }
+  setEdit: (c: Cand | null) => void; setPi: (i: number) => void; go: (step: number) => void }
 
 const SPLIT = ['навчальна', 'валідаційна', 'тестова']
 
