@@ -293,6 +293,16 @@ def main(out: Path):
         h = json.loads(hist.read_text(encoding="utf-8"))
         meta["history"] = h["epochs"]
         meta["train_seconds"] = h.get("seconds")
+        meta["max_epochs"] = h.get("stopped_at", len(h["epochs"]))
+        log = ROOT / "webapp" / "train_v9_200.log"   # рядки таблиці епох: | епоха | ... | час епохи, с |
+        if log.exists() and any("sec" not in e for e in meta["history"]):
+            sec = {}
+            for row_ in log.read_text(encoding="utf-8").splitlines():
+                c = [x.strip() for x in row_.strip().strip("|").split("|")]
+                if len(c) == 7 and c[0].isdigit():
+                    sec[int(c[0])] = float(c[6])
+            for e in meta["history"]:
+                e.setdefault("sec", sec.get(e["epoch"]))
     # вектори ознак довідникових вузлів (вхід проєкцій) і ознаки організацій до стандартизації
     meta["node_x"] = {nt: rnd(graph[nt].x.numpy(), 4) for nt in ("skill_category", "org", "language", "country", "specialty", "job_position", "product")}
     meta["org_keys"] = [[int(t), int(s_)] for t, s_ in org_keys]

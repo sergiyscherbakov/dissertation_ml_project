@@ -20,7 +20,8 @@ export interface V9 {
   layers: { q: Lin; out: Lin; skip: number; norm: Vec; nbr: Record<string, { k: number[][]; v: number[][]; p: number[] }> }[]
   classifier: [Lin, Vec, Lin, Lin]
   person_in_edges: string[]
-  history?: { epoch: number; train_auc: number; val_auc: number; train_loss: number; val_loss: number }[]
+  history?: { epoch: number; train_auc: number; val_auc: number; train_loss: number; val_loss: number; sec?: number | null }[]
+  train_seconds?: number; max_epochs?: number
   experience?: Exp[][]; node_x?: Record<string, number[][]>; org_keys?: number[][]
   params_by_block?: Record<string, number>; split?: { train: number; val: number; test: number; pos_share: number }
 }

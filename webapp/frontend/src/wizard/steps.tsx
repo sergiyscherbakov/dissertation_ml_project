@@ -18,6 +18,7 @@ const FWD: Record<string, string> = {
 }
 const fwd = (r: string) => FWD[r] || r
 const n2 = (v: number, d = 2) => fmt(Math.round(v * 10 ** d) / 10 ** d)
+const fx = (v: number, d: number) => v.toFixed(d).replace('.', ',')
 
 function Head({ n, title, sub }: { n: number; title: string; sub: string }) {
   return <div className="wiz-title"><span>{n}</span><div><h1>{title}</h1><p>{sub}</p></div></div>
@@ -386,7 +387,7 @@ export function StepTraining({ m }: Ctx) {
   const rowsM: [string, string, number][] = [['AUC-ROC', 'auc_roc', d.auc_roc], ['F1', 'f1', d.f1], ['Accuracy', 'accuracy', d.accuracy], ['Precision', 'precision', d.precision], ['Recall', 'recall', d.recall]]
   return (
     <>
-      <Head n={4} title="Навчання і якість" sub="7 000 навчальних, 1 500 валідаційних і 1 500 тестових пар. AdamW, OneCycleLR, BCE зі згладжуванням міток, раннє зупинення за валідаційним AUC-ROC." />
+      <Head n={4} title="Навчання і якість" sub={`7 000 навчальних, 1 500 валідаційних і 1 500 тестових пар. AdamW, OneCycleLR, BCE зі згладжуванням міток, ${m.max_epochs || 200} епох; для тесту береться контрольна точка з найкращим валідаційним AUC-ROC.`} />
       <div className="grid g2">
         <div className="card"><h2>Метрики на тестовій вибірці</h2>
           <div className="table-wrap"><table className="data"><thead><tr><th>Метрика</th><th>Дисертація</th><th>Модель застосунку</th></tr></thead>
@@ -409,6 +410,12 @@ export function StepTraining({ m }: Ctx) {
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" /><XAxis dataKey="epoch" /><YAxis domain={[0.4, 1]} /><Tooltip /><Legend />
           <Line dataKey="train_auc" name="навчальна" stroke="var(--c1)" dot={false} strokeWidth={2} />
           <Line dataKey="val_auc" name="валідаційна" stroke="var(--c2)" dot={false} strokeWidth={2} /></LineChart></ResponsiveContainer></div>}
+      {m.history && <div className="card mt"><h2>Результати кожної епохи</h2>
+        <p className="note">{m.history.length} епох{m.train_seconds ? `, загальний час навчання ${fmt(Math.round(m.train_seconds / 60))} хв` : ''}. Стовпець «Час епохи» — тривалість лише цієї епохи. Виділено епоху, чиї ваги використовує застосунок.</p>
+        <div className="table-wrap epochs"><table className="data"><thead><tr><th>Епоха</th><th>Train loss</th><th>Val loss</th><th>Train AUC</th><th>Val AUC</th><th>Найкраща Val AUC</th><th>Час епохи, с</th></tr></thead>
+          <tbody>{(() => { let best = 0; return m.history.map(e => { best = Math.max(best, e.val_auc); return (
+            <tr key={e.epoch} className={e.epoch === m.best_epoch ? 'best' : ''}><td className="num">{e.epoch}</td><td className="num">{fx(e.train_loss, 4)}</td><td className="num">{fx(e.val_loss, 4)}</td>
+              <td className="num">{fx(e.train_auc, 4)}</td><td className="num">{fx(e.val_auc, 4)}</td><td className="num">{fx(best, 4)}</td><td className="num">{e.sec != null ? fx(e.sec, 1) : '—'}</td></tr>) }) })()}</tbody></table></div></div>}
       <div className="card mt"><h2>Версії моделі</h2>
         <div className="table-wrap"><table className="data"><thead><tr><th>Версія</th><th>Типів вузлів</th><th>AUC-ROC</th><th>F1</th><th style={{ minWidth: 200 }} /></tr></thead>
           <tbody>{DISSERTATION.versions.map(([v, a, f, n]) => <tr key={v} className={v.startsWith('v9') ? 'best' : ''}><td>{v}</td><td className="num">{n}</td><td className="num">{n2(a, 4)}</td><td className="num">{n2(f, 4)}</td>

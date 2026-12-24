@@ -46,7 +46,7 @@ def make_model(graph, metadata):
                            raw_person_dim=fd["person"], raw_vacancy_dim=fd["vacancy"])
 
 
-def main(seed: int = 42, stop: int = 200):
+def main(seed: int = 42, stop: int = 200, patience: int = 0):
     torch.manual_seed(seed)
     np.random.seed(seed)
     device = torch.device("cpu")
@@ -63,20 +63,22 @@ def main(seed: int = 42, stop: int = 200):
     CKPT.parent.mkdir(parents=True, exist_ok=True)
     best, wait, hist = 0.0, 0, []
     t0 = time.time()
+    print("| Епоха | Train loss | Val loss | Train AUC | Val AUC | Найкраща Val AUC | Час епохи, с |", flush=True)
+    print("|---|---|---|---|---|---|---|", flush=True)
     for ep in range(1, stop + 1):
+        te0 = time.time()
         a = v9.run_epoch(model, graph, device, tr_pi, tr_vi, tr_y, crit, opt, 1024, train=True, edge_drop=0.10)
         b = v9.run_epoch(model, graph, device, vl_pi, vl_vi, vl_y, crit, opt, 1024, train=False)
         sched.step()
         hist.append({"epoch": ep, "train_loss": round(a["loss"], 5), "val_loss": round(b["loss"], 5),
-                     "train_auc": round(a["auc_roc"], 5), "val_auc": round(b["auc_roc"], 5)})
+                     "train_auc": round(a["auc_roc"], 5), "val_auc": round(b["auc_roc"], 5), "sec": round(time.time() - te0, 1)})
         if b["auc_roc"] > best:
             best, wait = b["auc_roc"], 0
             torch.save({"epoch": ep, "model_state_dict": model.state_dict(), "val_auc": best, "seed": seed}, CKPT)
         else:
             wait += 1
-        if ep % 5 == 0 or ep == 1:
-            print(f"епоха {ep} AUC {a['auc_roc']:.4f}/{b['auc_roc']:.4f} найкраща {best:.4f} {time.time() - t0:.0f} с", flush=True)
-        if wait >= 50:
+        print(f"| {ep} | {a['loss']:.4f} | {b['loss']:.4f} | {a['auc_roc']:.4f} | {b['auc_roc']:.4f} | {best:.4f} | {time.time() - te0:.1f} |", flush=True)
+        if patience and wait >= patience:
             print("раннє зупинення", ep)
             break
     ck = torch.load(CKPT, map_location=device)
@@ -89,4 +91,4 @@ def main(seed: int = 42, stop: int = 200):
 
 
 if __name__ == "__main__":
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else 42, int(sys.argv[2]) if len(sys.argv) > 2 else 200)
+    main(int(sys.argv[1]) if len(sys.argv) > 1 else 42, int(sys.argv[2]) if len(sys.argv) > 2 else 200, int(sys.argv[3]) if len(sys.argv) > 3 else 0)
