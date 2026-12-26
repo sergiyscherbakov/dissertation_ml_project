@@ -1,0 +1,126 @@
+[
+ {
+  "device": "cuda",
+  "threads": 1,
+  "load_before_gpu_cpu": [
+   "0 %, 1145 MiB",
+   "100"
+  ],
+  "sec": [
+   4.806,
+   4.503,
+   4.055,
+   3.975,
+   4.085,
+   4.428
+  ],
+  "error": ""
+ },
+ {
+  "device": "cuda",
+  "threads": 4,
+  "load_before_gpu_cpu": [
+   "1 %, 1209 MiB",
+   "94"
+  ],
+  "sec": [
+   5.313,
+   4.119,
+   4.369,
+   4.411,
+   4.623,
+   4.369
+  ],
+  "error": ""
+ },
+ {
+  "device": "cuda",
+  "threads": 16,
+  "load_before_gpu_cpu": [
+   "100 %, 1209 MiB",
+   "14"
+  ],
+  "sec": [
+   5.861,
+   4.655,
+   5.077,
+   5.031,
+   4.597,
+   4.811
+  ],
+  "error": ""
+ },
+ {
+  "device": "cuda",
+  "threads": 96,
+  "load_before_gpu_cpu": [
+   "0 %, 1209 MiB",
+   "82"
+  ],
+  "sec": [
+   6.781,
+   6.54,
+   5.466,
+   6.002,
+   5.811,
+   6.503
+  ],
+  "error": ""
+ },
+ {
+  "device": "cpu",
+  "threads": 8,
+  "load_before_gpu_cpu": [
+   "0 %, 1177 MiB",
+   "43"
+  ],
+  "sec": [
+   6.721,
+   6.45,
+   7.343
+  ],
+  "error": ""
+ },
+ {
+  "device": "cpu",
+  "threads": 16,
+  "load_before_gpu_cpu": [
+   "80 %, 1209 MiB",
+   "62"
+  ],
+  "sec": [
+   7.007,
+   6.254,
+   6.232
+  ],
+  "error": ""
+ },
+ {
+  "device": "cpu",
+  "threads": 32,
+  "load_before_gpu_cpu": [
+   "0 %, 1241 MiB",
+   "100"
+  ],
+  "sec": [
+   8.323,
+   6.306,
+   8.081
+  ],
+  "error": ""
+ },
+ {
+  "device": "cpu",
+  "threads": 48,
+  "load_before_gpu_cpu": [
+   "1 %, 1241 MiB",
+   "26"
+  ],
+  "sec": [
+   65.709,
+   65.269,
+   40.983
+  ],
+  "error": ""
+ }
+]
