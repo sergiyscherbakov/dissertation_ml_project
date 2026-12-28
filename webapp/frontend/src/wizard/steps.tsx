@@ -83,14 +83,15 @@ export function EesCard({ m, cand, title = 'Метрика EES' }: { m: Ctx['m']
   return (
     <div className="card mt">
       <h2>{title}</h2>
+      <p className="mt"><b>Сутність метрики.</b> EES (Experience Equivalence Score) переводить навчальний досвід, стажування і проєкти випускника в еквівалент стажу роботи в роках, щоб порівняти кандидата з вимогою вакансії. Метрика обчислюється до побудови графа, і її значення стає однією з 32 ознак вузла person.</p>
       <div className="formula mt">EES = base<sup>0,8</sup> × endorsement × synergy × time_decay × threshold_bonus, не більше 5</div>
       <div className="grid mt" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)' }}>
         <div className="table-wrap"><table className="data"><tbody>
-          <tr><td>base</td><td className="note">Σ вага × інтенсивність × ln(1 + тривалість, міс.), стажування 0,5 × 0,8, проєкт 0,3 × 0,5</td></tr>
-          <tr><td>endorsement</td><td className="note">1 + 0,5 × (1 − e<sup>−0,3 × рекомендацій</sup>)</td></tr>
-          <tr><td>synergy</td><td className="note">× 1,3 стек Python, Django, PostgreSQL; × 1,4 стек Python, TensorFlow або PyTorch, Machine Learning; × 1,5 стек Solidity, Web3, Blockchain</td></tr>
-          <tr><td>time_decay</td><td className="note">e<sup>−0,15 × давність найновішого досвіду, років</sup></td></tr>
-          <tr><td>threshold_bonus</td><td className="note">1 + 0,2 / (1 + e<sup>−5(base − 2)</sup>), якщо base &gt; 1,5, інакше 1</td></tr>
+          <tr><td>base</td><td className="note">Базовий досвід. Зростає логарифмічно, тому перші місяці стажування мають найбільшу вагу. Σ вага × інтенсивність × ln(1 + тривалість, міс.), стажування 0,5 × 0,8, проєкт 0,3 × 0,5</td></tr>
+          <tr><td>endorsement</td><td className="note">Підтвердження навичок роботодавцями і менторами, кожне наступне додає менше. 1 + 0,5 × (1 − e<sup>−0,3 × рекомендацій</sup>)</td></tr>
+          <tr><td>synergy</td><td className="note">Бонус за поєднання навичок одного технологічного стеку. × 1,3 стек Python, Django, PostgreSQL; × 1,4 стек Python, TensorFlow або PyTorch, Machine Learning; × 1,5 стек Solidity, Web3, Blockchain</td></tr>
+          <tr><td>time_decay</td><td className="note">Цінність давнього досвіду поступово згасає. e<sup>−0,15 × давність найновішого досвіду, років</sup></td></tr>
+          <tr><td>threshold_bonus</td><td className="note">Сигмоїдний бонус біля порогу base = 2. 1 + 0,2 / (1 + e<sup>−5(base − 2)</sup>), якщо base &gt; 1,5, інакше 1</td></tr>
         </tbody></table></div>
         <div className="table-wrap"><table className="data"><thead><tr><th>Запис досвіду</th><th>Тривалість, міс.</th><th>Давність, міс.</th><th>Внесок у base</th></tr></thead><tbody>
           {E.parts.length ? E.parts.map((p, k) => <tr key={k}><td>{EXP_UA[p.t]}</td><td className="num">{p.d}</td><td className="num">{n2(p.ago * 12, 1)}</td><td className="num">{n2(p.v, 4)}</td></tr>)
@@ -160,6 +161,18 @@ export function StepGraph(c: Ctx) {
     <>
       <Head n={3} title="Гетерогенний граф" sub={`${fmt(sch.total_nodes)} вузлів ${sch.nodes.length} типів, ${fmt(sch.total_edges)} ребер ${sch.edges.length} типів. Граф статичний, тестові пари входять у граф без міток.`} />
       <div className="card">
+        <h2>Сутність графа</h2>
+        <p className="mt">Гетерогенний граф подає дані освітнього процесу як об'єкти і зв'язки між ними. Вузол відповідає окремому об'єкту (кандидату, вакансії, навичці, організації), а ребро позначає зв'язок, наприклад «кандидат має навичку» або «вакансія вимагає навичку».</p>
+        <p className="mt"><b>Кандидат і вакансія не з'єднані безпосередньо.</b> Їх поєднують спільні сусіди, насамперед навичка, за шляхом <code>person → has_skill → skill ← requires_skill ← vacancy</code>. За такими спільними навичками, організаціями і спеціальностями модель визначає відповідність.</p>
+        <h2 className="mt">Складові графа</h2>
+        <div className="table-wrap mt"><table className="data"><tbody>
+          <tr><td><b>Вузли</b></td><td className="num">{fmt(sch.total_nodes)}</td><td className="note">{sch.nodes.length} типів. Кандидат, вакансія, навичка, категорія навичок, організація, спеціальність, посада, продукт, мова, країна.</td></tr>
+          <tr><td><b>Ребра</b></td><td className="num">{fmt(sch.total_edges)}</td><td className="note">{sch.edges.length} тип. {fwd.length} зв'язків, з них {sch.edges.length - fwd.length} мають пряме і зворотне ребро, parent_of однобічне.</td></tr>
+          <tr><td><b>Ознаки вузлів</b></td><td className="num">32 і 8</td><td className="note">32 ознаки кандидата (серед них метрика EES і записи блокчейну TEBI) і 8 ознак вакансії. Навички отримують навчальний вектор, решта типів мають власні ознаки.</td></tr>
+          <tr><td><b>Ваги зв'язків</b></td><td className="num">α</td><td className="note">Під час навчання модель HGT зважує кожного сусіда механізмом уваги, окремо для кожного типу ребра.</td></tr>
+        </tbody></table></div>
+      </div>
+      <div className="card mt">
         <h2>Схема типів вузлів і ребер</h2>
         <p className="note">Наведення курсору миші на тип вузла або ребро підсвічує зв'язки, натискання відкриває опис під схемою.
           Двобічна стрілка позначає пряме ребро і зворотне ребро з тією самою кількістю (has_skill і rev_has_skill), повідомлення HGT проходять в обох напрямках.
