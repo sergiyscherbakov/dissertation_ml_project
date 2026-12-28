@@ -276,9 +276,9 @@ svg text { font-family: var(--font); }
 .wiz-title p { margin: 4px 0 0; color: var(--text-2); }
 .wiz-nav { margin-top: 24px; }
 .schema { width: 100%; height: auto; display: block; }
-.schema .elab { font-size: 11px; fill: var(--text-2); }
-.schema .nlab { font-size: 13px; font-weight: 700; fill: var(--text); }
-.schema .nsub { font-size: 11.5px; fill: var(--text-2); }
+.schema .elab { font-size: 12.5px; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; fill: var(--text-2); }
+.schema .nlab { font-size: 15.5px; font-weight: 700; fill: var(--text); }
+.schema .nsub { font-size: 13px; fill: var(--text-2); }
 .schema .nwhite { font-size: 11px; font-weight: 700; fill: #fff; }
 .arch-flow { display: flex; gap: 10px; flex-wrap: wrap; }
 .arch-step { position: relative; flex: 1 1 170px; display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
@@ -311,3 +311,9 @@ svg text { font-family: var(--font); }
 .flow-box small { color: var(--text-2); font-size: .82rem; }
 .steps-ol { padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
 .card h3 { font-size: 1.05rem; font-weight: 700; }
+
+.lead { background: color-mix(in srgb, var(--c1) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--c1) 28%, var(--surface)); border-radius: 12px; padding: 16px 18px; font-size: 1.1rem; font-weight: 600; line-height: 1.5; }
+.stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.stage { border: 1px solid var(--border); border-left: 4px solid var(--c1); border-radius: 12px; padding: 14px 16px; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; }
+.stage span { color: var(--text-2); font-size: .97rem; line-height: 1.45; }
+@media (max-width: 900px) { .stages { grid-template-columns: 1fr; } }

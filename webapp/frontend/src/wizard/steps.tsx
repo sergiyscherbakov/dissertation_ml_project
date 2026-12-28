@@ -85,7 +85,7 @@ export function EesCard({ m, cand, title = 'Метрика EES' }: { m: Ctx['m']
       <h2>{title}</h2>
       <p className="mt"><b>Сутність метрики.</b> EES (Experience Equivalence Score) переводить навчальний досвід, стажування і проєкти випускника в еквівалент стажу роботи в роках, щоб порівняти кандидата з вимогою вакансії. Метрика обчислюється до побудови графа, і її значення стає однією з 32 ознак вузла person.</p>
       <div className="formula mt">EES = base<sup>0,8</sup> × endorsement × synergy × time_decay × threshold_bonus, не більше 5</div>
-      <div className="grid mt" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)' }}>
+      <div className="grid mt" style={{ gridTemplateColumns: 'minmax(0, 1fr)' }}>
         <div className="table-wrap"><table className="data"><tbody>
           <tr><td>base</td><td className="note">Базовий досвід. Зростає логарифмічно, тому перші місяці стажування мають найбільшу вагу. Σ вага × інтенсивність × ln(1 + тривалість, міс.), стажування 0,5 × 0,8, проєкт 0,3 × 0,5</td></tr>
           <tr><td>endorsement</td><td className="note">Підтвердження навичок роботодавцями і менторами, кожне наступне додає менше. 1 + 0,5 × (1 − e<sup>−0,3 × рекомендацій</sup>)</td></tr>
@@ -159,24 +159,23 @@ export function StepGraph(c: Ctx) {
   const onNode = (t: string) => sel?.k === 'node' ? sel.id === t : sel?.k === 'edge' && fwd.some(e => e.rel === sel.id && (e.src === t || e.dst === t))
   return (
     <>
-      <Head n={3} title="Гетерогенний граф" sub={`${fmt(sch.total_nodes)} вузлів ${sch.nodes.length} типів, ${fmt(sch.total_edges)} ребер ${sch.edges.length} типів. Граф статичний, тестові пари входять у граф без міток.`} />
+      <Head n={3} title="Гетерогенний граф" sub="Один граф для всіх кандидатів і вакансій. Тестові пари входять у граф без міток." />
       <div className="card">
         <h2>Сутність графа</h2>
         <p className="mt">Гетерогенний граф подає дані освітнього процесу як об'єкти і зв'язки між ними. Вузол відповідає окремому об'єкту (кандидату, вакансії, навичці, організації), а ребро позначає зв'язок, наприклад «кандидат має навичку» або «вакансія вимагає навичку».</p>
+        <p className="mt"><b>Граф один для всіх кандидатів</b> і під кожного окремо не будується. Метрика EES обчислюється раніше і входить у граф як властивість кандидата.</p>
         <p className="mt"><b>Кандидат і вакансія не з'єднані безпосередньо.</b> Їх поєднують спільні сусіди, насамперед навичка, за шляхом <code>person → has_skill → skill ← requires_skill ← vacancy</code>. За такими спільними навичками, організаціями і спеціальностями модель визначає відповідність.</p>
         <h2 className="mt">Складові графа</h2>
         <div className="table-wrap mt"><table className="data"><tbody>
           <tr><td><b>Вузли</b></td><td className="num">{fmt(sch.total_nodes)}</td><td className="note">{sch.nodes.length} типів. Кандидат, вакансія, навичка, категорія навичок, організація, спеціальність, посада, продукт, мова, країна.</td></tr>
           <tr><td><b>Ребра</b></td><td className="num">{fmt(sch.total_edges)}</td><td className="note">{sch.edges.length} тип. {fwd.length} зв'язків, з них {sch.edges.length - fwd.length} мають пряме і зворотне ребро, parent_of однобічне.</td></tr>
           <tr><td><b>Ознаки вузлів</b></td><td className="num">32 і 8</td><td className="note">32 ознаки кандидата (серед них метрика EES і записи блокчейну TEBI) і 8 ознак вакансії. Навички отримують навчальний вектор, решта типів мають власні ознаки.</td></tr>
-          <tr><td><b>Ваги зв'язків</b></td><td className="num">α</td><td className="note">Під час навчання модель HGT зважує кожного сусіда механізмом уваги, окремо для кожного типу ребра.</td></tr>
+          <tr><td><b>Ваги зв'язків</b></td><td className="num">α</td><td className="note">Граф зважується під час навчання. Нейронна мережа HGT підбирає ваги механізмом уваги, окремо для кожного типу ребра.</td></tr>
         </tbody></table></div>
       </div>
       <div className="card mt">
         <h2>Схема типів вузлів і ребер</h2>
-        <p className="note">Наведення курсору миші на тип вузла або ребро підсвічує зв'язки, натискання відкриває опис під схемою.
-          Двобічна стрілка позначає пряме ребро і зворотне ребро з тією самою кількістю (has_skill і rev_has_skill), повідомлення HGT проходять в обох напрямках.
-          Однобічне ребро лише parent_of між категоріями навичок, воно наведено в таблиці під схемою.</p>
+        <p className="note">Натисніть на вузол або ребро, щоб відкрити опис. Двобічна стрілка позначає пряме і зворотне ребро.</p>
         <svg viewBox="0 0 900 540" className="schema" role="img" aria-label="Схема графу" onMouseLeave={() => setHov(null)}>
           <defs>
             <marker id="arOff" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--text-2)" /></marker>
@@ -200,8 +199,7 @@ export function StepGraph(c: Ctx) {
             <text x={x} y={y + 13} textAnchor="middle" className="nsub">{fmt(n.count)} · {n.embedding ? 'embedding' : `${n.features} ознак`}</text>
             </g> })}
         </svg>
-        <p className="note">Підпис ребра містить назву прямого ребра і кількість в одному напрямку. Кандидат і вакансія безпосередньо не з'єднані.
-          Ребро parent_of з'єднує вузли одного типу skill_category (IT з Programming, Database, AI, Blockchain, Business з Management, Marketing, Finance, SoftSkills з Communication, Leadership), тому окремої лінії на схемі типів немає.</p>
+        <p className="note">Число біля назви ребра показує кількість в одному напрямку. Ребро parent_of з'єднує категорії навичок між собою, тому лінії на схемі немає.</p>
         <div className="table-wrap mt"><table className="data"><thead><tr><th>Ребро</th><th>Звідки</th><th>Куди</th><th>Ребер</th><th>Напрямок</th><th>Зворотне ребро</th></tr></thead>
           <tbody>{fwd.map(e => <tr key={e.rel} style={{ cursor: 'pointer' }} className={pin?.k === 'edge' && pin.id === e.rel ? 'best' : ''} onClick={() => setPin({ k: 'edge', id: e.rel })}>
             <td><code>{e.rel}</code></td><td>{e.src}</td><td>{e.dst}</td><td className="num">{fmt(e.count)}</td>
