@@ -192,7 +192,7 @@ export default function CandidateView() {
             </div>
             <div className="card mt">
               <div className="card-head"><div className="row"><Sigma color="var(--c3)" /><h2>Показник EES</h2></div><span className="chip green">{fmt(res.E.value, 3)} року</span></div>
-              <p className="note" style={{ margin: '4px 0 10px' }}>Скільки років комерційного досвіду еквівалентні академічному і проєктному досвіду кандидата.</p>
+              <p className="note" style={{ margin: '4px 0 10px' }}>Скільки років стажу роботи еквівалентні академічному і проєктному досвіду кандидата.</p>
               <div className="table-wrap"><table className="data"><tbody>
                 <tr><td>Внесок стажувань</td><td className="num">{fmt(res.E.ci, 3)}</td></tr>
                 <tr><td>Внесок проєктів</td><td className="num">{fmt(res.E.cp, 3)}</td></tr>
@@ -207,7 +207,7 @@ export default function CandidateView() {
       </div>
       {res && <div className="card mt">
         <div className="card-head"><div><h2>Найкращі вакансії для кандидата</h2>
-          <p className="note">Ймовірність відповідності за графовою моделлю HGT і за {m.model}. «Досвід з EES» — комерційний досвід плюс EES проти потрібного у вакансії. Натисніть на рядок, щоб побачити, як саме порахована оцінка.</p></div>
+          <p className="note">Ймовірність відповідності за графовою моделлю HGT і за {m.model}. «Досвід з EES» — стаж роботи плюс EES проти потрібного у вакансії. Натисніть на рядок, щоб побачити, як саме порахована оцінка.</p></div>
           <div className="row" style={{ gap: 14 }}>
             <div className="seg" role="radiogroup" aria-label="Ранжувати за">
               {([['hgt', 'HGT'], ['xgb', m.model], ['avg', 'Середнє']] as const).map(([k, l]) => <button key={k} role="radio" aria-checked={rank === k} className={rank === k ? 'active' : ''} onClick={() => setRank(k)}>{l}</button>)}

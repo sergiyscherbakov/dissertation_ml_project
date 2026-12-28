@@ -115,7 +115,7 @@ function Supervised({ r }: { r: any }) {
   )
 }
 
-// Як EES змінює оцінку достатності досвіду: кандидат проходить, якщо комерційний досвід + EES ≥ потрібного у вакансії
+// Як EES змінює оцінку достатності досвіду: кандидат проходить, якщо стаж роботи + EES ≥ потрібного у вакансії
 function EesExperience() {
   const [d, setD] = useState<any>(null)
   useEffect(() => {
@@ -127,8 +127,8 @@ function EesExperience() {
   return (
     <div className="card mt">
       <h2>Досвід з урахуванням EES</h2>
-      <p className="note" style={{ margin: '4px 0 12px' }}>Досвіду кандидата достатньо для вакансії, якщо комерційний досвід плюс EES (академічний і проєктний досвід
-        у роках комерційного еквівалента) не менший за потрібний у вакансії. Пар з указаним потрібним досвідом {fmt(d.pairs_with_requirement)}.</p>
+      <p className="note" style={{ margin: '4px 0 12px' }}>Досвіду кандидата достатньо для вакансії, якщо стаж роботи плюс EES (академічний і проєктний досвід
+        у роках еквівалента стажу) не менший за потрібний у вакансії. Пар з указаним потрібним досвідом {fmt(d.pairs_with_requirement)}.</p>
       <div className="grid g4">
         <div className="stat"><div className="label">Достатньо без EES</div><div className="value">{pct(d.ok_without_ees)}</div></div>
         <div className="stat accent"><div className="label">Достатньо з EES</div><div className="value">{pct(d.ok_with_ees)}</div></div>
@@ -209,14 +209,14 @@ function EesPanel({ ees, r }: { ees: any; r: any }) {
   if (ees.available === false) return <div className="card mt"><div className="row"><Sigma color="var(--c3)" /><h2>Показник EES</h2></div><div className="alert mt">{ees.reason}</div></div>
   const comp = ['base', 'endorsement_factor', 'synergy', 'time_decay', 'threshold_bonus']
   const compUa: Record<string, string> = { base: 'Базовий досвід', endorsement_factor: 'Рекомендації', synergy: 'Синергія навичок', time_decay: 'Згасання в часі', threshold_bonus: 'Пороговий бонус', ees: 'EES' }
-  const contribUa: Record<string, string> = { commercial: 'Комерційний досвід', freelance: 'Фриланс', internship: 'Стажування', project: 'Проєкти', open_source: 'Відкритий код' }
+  const contribUa: Record<string, string> = { commercial: 'Стаж роботи', freelance: 'Фриланс', internship: 'Стажування', project: 'Проєкти', open_source: 'Відкритий код' }
   return (
     <div className="card mt">
       <div className="card-head">
-        <div className="row"><Sigma color="var(--c3)" size={26} /><div><h2>Показник еквівалентності досвіду EES</h2><p>Скільки років комерційного досвіду еквівалентні академічному і проєктному досвіду запису</p></div></div>
+        <div className="row"><Sigma color="var(--c3)" size={26} /><div><h2>Показник еквівалентності досвіду EES</h2><p>Скільки років стажу роботи еквівалентні академічному і проєктному досвіду запису</p></div></div>
       </div>
       <div className="grid g4">
-        <div className="stat accent"><div className="label">Середній EES</div><div className="value">{fmt(ees.stats.ees.mean, 3)}</div><div className="sub">років комерційного еквівалента</div></div>
+        <div className="stat accent"><div className="label">Середній EES</div><div className="value">{fmt(ees.stats.ees.mean, 3)}</div><div className="sub">років еквівалента стажу</div></div>
         <div className="stat"><div className="label">Діапазон</div><div className="value" style={{ fontSize: '1.5rem' }}>{fmt(ees.stats.ees.min, 2)} до {fmt(ees.stats.ees.max, 2)}</div><div className="sub">обмеження зверху 5 років, досягли {fmt(ees.capped)}</div></div>
         <div className="stat"><div className="label">Стеки навичок</div><div className="value" style={{ fontSize: '1.5rem' }}>{fmt(ees.stacks.backend)} · {fmt(ees.stacks.ml)} · {fmt(ees.stacks.blockchain)}</div><div className="sub">backend · ML · blockchain</div></div>
         <div className="stat"><div className="label">Кореляція з наявним EES</div><div className="value">{ees.existing_corr != null ? fmt(ees.existing_corr, 3) : '—'}</div><div className="sub">{ees.as_feature ? 'EES додано до ознак моделей' : 'EES не використано як ознаку'}</div></div>

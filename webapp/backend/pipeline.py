@@ -318,7 +318,7 @@ def _common_prefix(run: Run):
             run.log(f"Навичок для синергії стеків {len(res['skills'])}, стеки backend {res['stacks']['backend']}, "
                     f"ML {res['stacks']['ml']}, blockchain {res['stacks']['blockchain']}")
             run.log(f"EES середнє {res['stats']['ees']['mean']:.3f}, мінімум {res['stats']['ees']['min']:.3f}, "
-                    f"максимум {res['stats']['ees']['max']:.3f} (років комерційного еквівалента)", "success")
+                    f"максимум {res['stats']['ees']['max']:.3f} (років еквівалента стажу)", "success")
             if res.get("existing_corr") is not None:
                 run.log(f"Кореляція з наявним стовпцем EES {res['existing_corr']:.4f}")
             if run.config.get("ees_feature", True):

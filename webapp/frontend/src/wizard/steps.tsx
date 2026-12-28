@@ -442,7 +442,7 @@ export function StepTraining(c: Ctx) {
 
 // поля анкети: досвід у місяцях (у даних роки), EES рахується формулою з кількостей і давності
 const EDIT: { col: string; label: string; opts?: [number, string][]; months?: boolean }[] = [
-  { col: 'candidate_years_experience', label: 'Комерційний досвід, місяців', months: true },
+  { col: 'candidate_years_experience', label: 'Стаж роботи, місяців', months: true },
   { col: 'candidate_endorsements_count', label: 'Рекомендацій' },
   { col: 'candidate_english_level', label: 'Англійська', opts: [[1, 'A1'], [2, 'A2'], [3, 'B1'], [4, 'B2'], [5, 'C1'], [6, 'C2']] },
   { col: 'candidate_education_level', label: 'Освіта', opts: [[1, 'бакалавр'], [2, 'магістр']] },
