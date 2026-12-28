@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts'
 import { fmt } from '../api'
-import { COLUMNS, ROLE, NODE_UA, NODE_INFO, NODE_FEATS, DISSERTATION, SKILL_TO_CAT, CAT_PARENT, CAT_ROOTS, SPEC_COVERS, type Role } from './columns'
+import { COLUMNS, ROLE, NODE_UA, NODE_INFO, NODE_FEATS, DISSERTATION, SKILL_TO_CAT, CAT_PARENT, CAT_ROOTS, SPEC_COVERS, PERSON_GROUPS, VECTOR_TYPES, type Role } from './columns'
 import { eesOf, nodeName, nodeType, relName, score, zPerson, zVacancy, type Cand } from './v9'
 import type { Ctx } from './Wizard'
 import { LabelRuleCard, TrainingProcedure } from './method'
@@ -208,11 +208,34 @@ export function StepGraph(c: Ctx) {
           <tbody>{sch.nodes.map(n => <tr key={n.type} style={{ cursor: 'pointer' }} className={pin?.k === 'node' && pin.id === n.type ? 'best' : ''} onClick={() => setPin({ k: 'node', id: n.type })}>
             <td><b>{n.type}</b></td><td className="num">{fmt(n.count)}</td><td className="num">{n.embedding ? 128 : n.features}</td><td className="note">{NODE_UA[n.type]}</td></tr>)}</tbody></table></div>
       </div>
+      <VectorsCard m={m} />
       {pin && <SchemaDetail m={m} sel={pin} />}
       <EgoGraph {...c} />
       <Features {...c} />
     </>
   )
+}
+
+const featCols = (role: Role) => COLUMNS.filter(x => x.role === role)
+const personGroup = (i: number) => { let k = i; for (const [g, n] of PERSON_GROUPS) { if (k < n) return g; k -= n } return '' }
+
+// Склад вектора ознак кожного з 10 типів вузлів
+function VectorsCard({ m }: { m: Ctx['m'] }) {
+  const person = featCols('person')
+  return (
+    <div className="card mt" id="vectors">
+      <h2>Вектори ознак вузлів</h2>
+      <p className="note">Кожен вузол описано вектором чисел. У таблиці перелічено всі ознаки вектора кожного типу вузла. Натисніть на тип вузла у схемі, щоб побачити опис ознак і значення.</p>
+      <div className="table-wrap mt" style={{ maxHeight: 'none' }}><table className="data"><thead><tr><th>Тип вузла</th><th>Чисел</th><th>Склад вектора</th></tr></thead>
+        <tbody>{VECTOR_TYPES.map(t => {
+          const cols = t === 'person' ? person.map(x => x.ua) : t === 'vacancy' ? featCols('vacancy').map(x => x.ua) : t === 'skill' ? null : NODE_FEATS[t].cols(m.names)
+          let k = 0
+          return <tr key={t}><td><b>{t}</b><br /><span className="note">{NODE_UA[t]}</span></td><td className="num">{cols ? cols.length : 128}</td>
+            <td style={{ whiteSpace: 'normal' }}>{t === 'person'
+              ? PERSON_GROUPS.map(([g, n]) => { const part = person.slice(k, k + n); k += n; return <div key={g}><b>{g} ({n}).</b> {part.map(x => x.ua).join('; ')}.</div> })
+              : cols ? `${cols.join('; ')}.` : 'Навчальний вектор. Усі 128 чисел модель підбирає під час навчання, вхідних ознак немає.'}</td></tr>
+        })}</tbody></table></div>
+    </div>)
 }
 
 function SchemaDetail({ m, sel }: { m: Ctx['m']; sel: NonNullable<Sel> }) {
@@ -244,6 +267,12 @@ function SchemaDetail({ m, sel }: { m: Ctx['m']; sel: NonNullable<Sel> }) {
         <tr><td>Вихідні типи ребер</td><td>{outs.map(e => `${e.rel} → ${e.dst} (${fmt(e.count)})`).join(', ')}</td></tr>
         <tr><td>Вхідні типи ребер</td><td>{ins.map(e => `${e.rel} ← ${e.src} (${fmt(e.count)})`).join(', ')}</td></tr>
       </tbody></table></div>
+      {(t === 'person' || t === 'vacancy') && <>
+        <h3 className="mt">Вектор ознак, {featCols(t).length} чисел</h3>
+        <p className="note">Кожне значення стандартизовано за навчальною вибіркою, z = (x − μ) / σ.</p>
+        <div className="table-wrap mt"><table className="data"><thead><tr><th>№</th><th>Ознака</th><th>Зміст</th>{t === 'person' && <th>Група</th>}</tr></thead>
+          <tbody>{featCols(t).map((x, i) => <tr key={x.name}><td className="num">{i + 1}</td><td><code>{x.name}</code></td><td style={{ whiteSpace: 'normal' }}>{x.ua}</td>{t === 'person' && <td>{personGroup(i)}</td>}</tr>)}</tbody></table></div>
+      </>}
       {t === 'skill_category' && <div className="table-wrap mt"><table className="data"><thead><tr><th>Категорія</th><th>Коренева</th><th>Дочірні категорії</th><th>Навички (in_category)</th><th>Спеціальності (covers)</th></tr></thead>
         <tbody>{names.map((nm, i) => <tr key={nm}><td>[{i}] {nm}</td><td>{CAT_ROOTS.includes(i) ? 'так' : 'ні'}</td>
           <td>{CAT_PARENT.filter(p => p[0] === i).map(p => names[p[1]]).join(', ') || '—'}</td>
